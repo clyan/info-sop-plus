@@ -131,7 +131,8 @@ agent_created: true
 - `scripts/rebuild_weekly.py` — 从全部分段重建周表 xlsx（带锁、接管 EBUSY）
 - `scripts/check_weekly.py` — 只读校验，直解 XML 输出简短摘要
 - `scripts/export_hook_handoff.py <hook_spec.json>` — 重建剪辑衔接 Excel，默认输出到 JSON 同目录。需要 Node.js 和 `@oai/artifact-tool`，可用 `CODEX_SPREADSHEET_NODE_MODULES` 指定依赖目录。
-- `scripts/extract_frames.py` — 关键帧联系表抽取脚本（默认全片 `fps=1/2`；加 `--hook <秒>` 进入钩子高频抽帧，默认 `fps=2`、联系表 20 帧/页分页，跨平台自动定位 ffmpeg）
+- `scripts/extract_frames.py` — 关键帧联系表抽取脚本（默认全片 `fps=1/2`；加 `--hook <秒>` 进入钩子高频抽帧，默认 `fps=2`、联系表 20 帧/页分页；可选 `--scene <阈值>` 场景检测，仅硬切多镜混剪用，跨平台自动定位 ffmpeg）
+- `scripts/cleanup_hook_frames.py` — 收尾清理未被 spec 引用的钩子逐帧原图（默认 dry-run，`--apply` 删除；只留 `source_frame_ref` 点名帧，联系表/首帧/clean 首帧保留；spec 未点名则跳过）
 
 ## 跨平台约定（Windows / macOS / Linux）
 

@@ -124,6 +124,8 @@ python skills/video-script-breakdown/scripts/extract_frames.py \
   --hook 6 --fps 2
 ```
 
+**场景检测开关 `--scene <阈值>`（可选，默认关闭）**：ffmpeg `select` 挑镜头切点帧 + 每秒保底一帧。**只适用于硬切多镜混剪**（口播切镜、快切带货）；单镜头连续动画、动作驱动素材不要用——实测 V008 前 14.5s 无硬切，阈值 0.1~0.3 都全帧放行（435 帧），比等密度 29 帧差很多。同镜头内的动作峰值（起手/峰值/定格）场景滤镜抓不到，仍靠等密度帧 + 看联系表。硬切素材 `--scene 0.3` 起步，漏切点就调低。
+
 输出：
 - `hook_firstframe.png`（第 0 帧 720px 宽参考图）
 - `hook_grid.png`（每页 4×5=20 帧分页联系表，一眼看全节奏与切镜点；超出 20 帧另出 `hook_grid_2.png`…）
@@ -202,6 +204,7 @@ python skills/video-script-breakdown/scripts/extract_frames.py \
 1. **`40_提示词/hook_spec.json`**：结构化数据包（模型 A 产出）。
 2. **`40_提示词/hook_prompt.md`**：结构化分栏提示词 + 通用可执行指令包（逐镜头 Step 1 首帧 + Step 2 I2V + 负面词）。
 3. **`40_提示词/钩子剪辑衔接单.xlsx`**：用 `scripts/export_hook_handoff.py` 从该项目的 JSON 生成，随成片与正文周表交给剪辑。素材待补时先出占位衔接单；成片归档、素材路径回写 spec 后**一次性重导**，不在中间反复导出。
+4. **逐帧原图收尾清理**：`hook_frames/h_*.png` 是挑选过程全集；定稿后只有 spec 点名的源帧留作首帧垫图，其余跑 `scripts/cleanup_hook_frames.py`（dry-run 核对后 `--apply`）清掉。`hook_grid*.png` 联系表、首帧参考图、`hook_firstframe_clean_S*.jpg` 保留。
 
 ---
 

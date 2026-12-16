@@ -38,6 +38,7 @@ python <skill目录>/scripts/extract_frames.py <视频路径> <输出目录>
 - 系统无 ffmpeg 时：`pip install imageio-ffmpeg`（Win/Mac/Linux 通用，比 brew 快）。
 - 每 2 秒抽 1 帧，每 30 秒按 5×3 拼成一张联系表，覆盖到原片片尾。文件按起始秒数命名，如 `sheet_0.png`、`sheet_30.png`、`sheet_60.png`。竖版 1080×1920 素材缩放到 216×384。
 - **若需复刻钩子生成 AI 视频提示词**：加 `--hook <秒数>`（默认 `fps=2`，复杂动作可 `--fps 4`）额外导出 `hook_firstframe.png`、分页 `hook_grid.png` 与 `hook_frames/h_*.png`，并直接按 `references/ai_video_prompt.md` 主干 + `references/category/`、`references/channel/` 对应 overlay 与 `assets/HOOK_SPEC_FORMAT.md` 执行（不适用表格推断画面）。
+- **场景检测 `--scene <阈值>` 仅硬切多镜混剪用**；单镜头连续动画/动作驱动素材走等密度 fps，不要开场景检测（实测无硬切时会全帧放行）。详见 `ai_video_prompt.md` §2.2。
 - 用多模态读图能力逐张看联系表，把真实画面内容与口播时间点对齐。
 
 ## 步骤 5 · 时间轴分段
@@ -83,6 +84,7 @@ node "<buildxlsx.mjs 绝对路径>" "<spec.mjs 绝对路径>" "<输出.xlsx 绝�
 
 - 素材追溯靠三样：`INDEX.md`（全局一览）、`meta.json`（单条全字段+链接）、抽帧联系表（画面证据）。**原片可删**——需要重看时凭 meta 里的视频链接从榜单重新拉片。
 - 原片清理默认 dry-run，真删 `--apply` 须经用户确认；脚本只删含 meta.json 规范目录下的 `video.mp4`，保留 meta/抽帧表/脚本路径。
+- **钩子逐帧收尾清理**：spec 定稿、首帧锁定、成片归档后，跑 `scripts/cleanup_hook_frames.py`（默认 dry-run，`--apply` 才删）。只保留 spec `source_frame_ref` 点名的源帧；未被引用的 `hook_frames/h_*.png` 中间帧清掉省空间。联系表 `hook_grid*.png`、首帧参考图、`hook_firstframe_clean_S*.jpg` 一律保留。spec 未点名任何帧时脚本自动跳过，交人工确认，不误删全集。
 - spec 留在 `.work/<表名>/`（临时产物目录，可随时清空；需要改表时从 xlsx 反推或从 JSON 重建）。
 - 把本次结论追加到 `.workbuddy/memory/YYYY-MM-DD.md`（append-only）；稳定流程写入 `MEMORY.md`。
 - 下次同格式拆解：只改 spec 的 `videoUrl`/`objectLabel`/`segs` 重建，不必重复拉片（除非换视频）。
