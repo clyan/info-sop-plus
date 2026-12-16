@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from segment_lib import (  # noqa: E402
     atomic_write_json, project_dir_by_id, video_projects_dir, write_project_card,
-    next_project_id, validate_segment,
+    next_project_id, project_dirs, validate_segment,
 )
 
 
