@@ -18,6 +18,7 @@ agent_created: true
 - 用户要求拆解排行榜/榜单里的某条视频
 - 需要把视频口播转成带时间戳的文字，再按时间段拆功能标签
 - 产出物是 Excel 脚本表，不是剪辑成片
+- 用户要「跟原视频一模一样的 AI 提示词 / 按某段画面写生成提示词 / 复刻某段真实画面」——走 `references/ai_video_prompt.md`（读原视频抽帧看真实画面，不是照表格推断画面）
 
 不适用： merely 转写音频为纯文字（用 AudioTranscribe 即可）、分析视频数据指标、剪辑视频本身。
 
@@ -46,7 +47,7 @@ agent_created: true
 3. **口播转写** — AudioTranscribe 直接传 mp4，得到带 `[起止时间]` 的逐句文本，作为分段时间轴基准。**不要信榜单的时长字段**（那是播放时长口径，非全长）。
 4. **画面抽帧** — 用 skill 目录下 `scripts/extract_frames.py`（跨平台，不在项目根）每 2 秒抽帧拼 3 张联系表（0-30/30-60/60-90s），看画面与口播对齐。
 5. **时间轴分段** — 按口播语义转折 + 画面切换拆段，单段 5–12 秒，定功能标签（钩子/痛点/信任/要点/口碑/CTA）。
-6. **填写脚本三要素** — 逐段写口播原文、画面与剪辑、运镜/节奏。修 ASR 错字但保留原话风格，合规话术原样保留。
+6. **填写脚本三要素** — 逐段写口播原文、画面与剪辑、运镜/节奏。修 ASR 错字但保留原话风格，合规话术原样保留。**写/改脚本（选钩子、定结构、套框架、避卡审、按本品口径改写口播）查 `references/script_playbook.md`**（钉钉「洗发水」资料库沉淀：5 类钩子 / 4 段节奏流 / 6 套框架 / 卡审词速查 / 三个魔发匠防脱改写规则）。
 7. **保存分段事实源** — 按 `assets/SEGMENT_FORMAT.md` 写一条视频的 segment JSON（临时放 `.work/<任务>/`），跑 `python scripts/save_segment.py <seg.json>` 校验并原子落到 `产出/<week>/segments/`。**这一步只写自己一条，不碰周表。**
 8. **重建周表 + 校验** — 跑 `python scripts/rebuild_weekly.py <week>` 从全部分段重建 xlsx；再跑 `python scripts/check_weekly.py <week>` 只读核对（表头/序号/视频序号/合并区/超链接/时长）。多个会话并发时文件锁会自动串行化。
 9. **归档复用** — 把脚本路径回填到 `meta.json` 的 `script` 字段并刷新 `media/INDEX.md`；同步工作日志与长期记忆。
@@ -108,6 +109,8 @@ python <skill目录>/scripts/register_media.py <视频路径> \
 
 - `references/sop.md` — 9 步详细 SOP、命令、踩坑与判断口径
 - `references/output_format.md` — 10 列格式规范、脚本功能标签体系、样式参数
+- `references/script_playbook.md` — 脚本创作方法论（源自钉钉「洗发水」资料库）：5 类钩子 / 脚本结构节奏流 / 6 套分段框架 / 卡审词速查 / 本品口播样本与改写规则
+- `references/ai_video_prompt.md` — 把原视频真实画面翻译成 AI 视频生成提示词：4 步流程（定位原片→抽帧→逐秒拆解→三段式提示词）/ 视频5前8秒完整案例 / 表格画面≠真实画面的判断铁律
 - `assets/SEGMENT_FORMAT.md` — 分段 JSON 字段定义（唯一事实源的格式）
 - `assets/spec_template.mjs` — 旧版单视频建表 spec 模板（重建周表已由 `rebuild_weekly.py` 接管，仅供改样式参考）
 - `scripts/save_segment.py` — 校验并原子保存单条视频分段
