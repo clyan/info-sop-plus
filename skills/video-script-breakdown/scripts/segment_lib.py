@@ -1,7 +1,16 @@
-"""分段事实源的公共工具：路径、原子写、文件锁、校验。跨平台 Windows/macOS/Linux。"""
+"""分段事实源的公共工具：路径、原子写、文件锁、校验。跨平台 Windows/macOS/Linux。
+
+目录模型（2026-12-16 升级为「按视频项目聚合」）：
+  一条视频 = 30_素材库/<前缀><NNN>_<商品>_<链路>/ 一个自包含文件夹
+    前缀 V = 大盘选品（SOP1，有大盘链接）；C = 自己下载 / 第三方（SOP2，无大盘链接）
+  事实源 = <项目>/30_拆解脚本/segments.json（每视频一份）
+  周表   = 50_交付/<week>/视频脚本拆解_<week>.xlsx（由全部分段汇总编译，非事实源）
+  编号   = 30_素材库/.id_counter.json 持久化计数，V/C 两条序列各自递增，锁内分配不复用
+"""
 from __future__ import annotations
 
 import json
+import re
 import os
 import tempfile
 import time
@@ -12,20 +21,97 @@ CHAIN_ORDER = {"直播": 0, "小店": 1, "CID": 2}
 HEADER = ["视频序号", "视频链接", "脚本拆解", "序号", "时间区间", "时长(秒)", "脚本功能", "口播/字幕", "画面与剪辑", "运镜/节奏/节奏"]
 
 
-def week_dir(week: str) -> Path:
-    return Path("产出") / week
+# ---------- 路径：一律从脚本位置推导项目根，不写死盘符 ----------
+def project_root() -> Path:
+    # scripts/ -> video-script-breakdown/ -> skills/ -> 项目根
+    return Path(__file__).resolve().parents[3]
 
 
-def segments_dir(week: str) -> Path:
-    return week_dir(week) / "segments"
+def library_dir() -> Path:
+    return project_root() / "30_素材库"
+
+
+def deliver_dir(week: str) -> Path:
+    return project_root() / "50_交付" / str(week)
 
 
 def xlsx_path(week: str) -> Path:
-    return week_dir(week) / f"视频脚本拆解_{week}.xlsx"
+    return deliver_dir(week) / f"视频脚本拆解_{week}.xlsx"
+
+
+def project_dirs() -> list[Path]:
+    """所有视频项目目录 V*/ + C*/（按目录名排序）。V=大盘选品，C=自下载/第三方。"""
+    lib = library_dir()
+    if not lib.exists():
+        return []
+    dirs = [p for p in lib.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3}_", p.name)]
+    return sorted(dirs, key=lambda p: p.name)
+
+
+def project_dir_by_id(project_id: str) -> Path | None:
+    """按 <前缀><NNN> 前缀定位项目目录（V 或 C）。"""
+    hits = list(library_dir().glob(f"{project_id}_*"))
+    return hits[0] if hits else None
+
+
+# ---------- 编号分配：持久化计数 + 锁内递增，杜绝并发重复与删后复用 ----------
+ID_COUNTER = ".id_counter.json"
+
+
+def _read_counter() -> dict:
+    """读计数文件；不存在则从现有项目目录推导，保证与历史数据兼容。"""
+    p = library_dir() / ID_COUNTER
+    if p.exists():
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    counter = {}
+    for d in project_dirs():
+        m = re.match(r"^([VC])(\d{3})_", d.name)
+        if m:
+            pre, num = m.group(1), int(m.group(2))
+            counter[pre] = max(counter.get(pre, 0), num)
+    return counter
+
+
+def next_project_id(prefix: str = "V") -> str:
+    """分配下一个项目号。prefix: V=大盘选品 / C=自下载。锁内读-增-写，永不重复。"""
+    prefix = "C" if str(prefix).upper().startswith("C") else "V"
+    with FileLock("id"):
+        counter = _read_counter()
+        n = counter.get(prefix, 0) + 1
+        # 若该号目录已存在（计数文件与目录不同步），继续往上找空号
+        while (library_dir() / f"{prefix}{n:03d}_").exists() or any(
+            d.name.startswith(f"{prefix}{n:03d}_") for d in project_dirs()
+        ):
+            n += 1
+        counter[prefix] = n
+        atomic_write_json(library_dir() / ID_COUNTER, counter)
+    return f"{prefix}{n:03d}"
+
+
+# 兼容旧 import（保留名称，语义指向新位置）
+def week_dir(week: str) -> Path:
+    return deliver_dir(week)
+
+
+def segments_dir(week: str) -> Path:
+    return library_dir()
 
 
 def segment_filename(chain: str, rank: int) -> str:
-    return f"{chain}_rank{rank:02d}.json"
+    return "segments.json"
+
+
+def file_content_hash(path: Path, chunk: int = 1024 * 1024) -> str:
+    """整文件 MD5（分块读，支持大视频）。无链接视频靠它查重，避免重复导入。"""
+    import hashlib
+    h = hashlib.md5()
+    with Path(path).open("rb") as f:
+        for block in iter(lambda: f.read(chunk), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def atomic_write_json(path: Path, obj: dict) -> None:
@@ -44,10 +130,10 @@ def atomic_write_json(path: Path, obj: dict) -> None:
 
 
 class FileLock:
-    """简单的跨进程文件锁（O_EXCL 创建）；用于串行化 xlsx 重建，避免并发写同一产物。"""
+    """跨进程文件锁（O_EXCL 创建）；scope 区分不同临界区，互不阻塞。"""
 
-    def __init__(self, week: str, timeout: float = 120.0):
-        self.lock_path = segments_dir(week) / ".rebuild.lock"
+    def __init__(self, scope: str = "rebuild", timeout: float = 120.0):
+        self.lock_path = library_dir() / f".lock_{scope}"
         self.timeout = timeout
         self._fd = None
 
@@ -116,11 +202,20 @@ def validate_segment(obj: dict) -> list[str]:
 
 
 def load_all_segments(week: str) -> list[dict]:
-    """读取全部分段文件，按链路+rank 排序。"""
-    d = segments_dir(week)
+    """扫描所有视频项目的 segments.json，按 week 过滤，再按链路+rank 排序。"""
     items = []
-    for p in sorted(d.glob("*.json")):
-        obj = json.loads(p.read_text(encoding="utf-8"))
+    for d in project_dirs():
+        sp = d / "30_拆解脚本" / "segments.json"
+        if not sp.exists():
+            continue
+        try:
+            obj = json.loads(sp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if str(obj.get("week")) != str(week):
+            continue
+        obj.setdefault("project_id", d.name[:4])
+        obj["_dir"] = d
         items.append(obj)
     items.sort(key=lambda o: (CHAIN_ORDER.get(o["chain"], 99), o["rank"]))
     return items

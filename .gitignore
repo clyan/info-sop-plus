@@ -2,3 +2,4 @@ media/**/*.mp4
 .work/
 *.ref/
 __pycache__/
+*.mp4

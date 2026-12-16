@@ -1,0 +1,27 @@
+{
+  "project_id": "V002",
+  "week": "20261214",
+  "chain": "直播",
+  "rank": 2,
+  "score": 93.8,
+  "account": "科芮实验室专注去屑",
+  "product": "【科学院博士】科芮实验室二硫化硒去屑止痒控油洗发水",
+  "label": "科芮实验室专注去屑·【科学院博士】科芮实验室二硫化硒去屑止痒控油洗发水（直播榜/第2名/综合分93.8）",
+  "url": "http://adsmind.gdtimg.com/ads_svp_video__0bc35iaaqaaac4aodp545jvbx2qebdvaacca.f0.mp4?dis_k=0bb970c8b83b4ec22901f767524a11c5&dis_t=1790831590&m=e9267958604043fc2aa15c2e552c9987&sha256=464b40dc009265ebf72730009f87c690757d02e7e8b54ab1e85744b0a7d6bf94",
+  "url_clean": "http://adsmind.gdtimg.com/ads_svp_video__0bc35iaaqaaac4aodp545jvbx2qebdvaacca.f0.mp4",
+  "url_hash": "337ff897",
+  "source_sop": "SOP1_大盘选品",
+  "source_board": "20_榜单/20261215/洗发水类目视频排行榜_20261215.xlsx",
+  "stage": {
+    "原片": true,
+    "画面帧": true,
+    "拆解脚本": true,
+    "提示词": false,
+    "生成视频": false
+  },
+  "frames": [
+    "sheet_0.png",
+    "sheet_30.png",
+    "sheet_60.png"
+  ]
+}

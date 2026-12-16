@@ -1,0 +1,28 @@
+{
+  "project_id": "V007",
+  "week": "20261214",
+  "chain": "直播",
+  "rank": 7,
+  "score": null,
+  "account": "于震",
+  "product": "雅萍修护牙膏",
+  "label": "于震·雅萍修护牙膏（直播组追加·非榜单投放素材·本地拆解）",
+  "url": "https://video-player-share-35359.app.workbuddy.host/?sharecode=NB6TRTH6EJ",
+  "url_clean": "https://video-player-share-35359.app.workbuddy.host/",
+  "url_hash": "0d4706b4",
+  "source_sop": "SOP2_第三方本地",
+  "source_board": "本地拆解（非榜单）",
+  "stage": {
+    "原片": false,
+    "画面帧": true,
+    "拆解脚本": true,
+    "提示词": false,
+    "生成视频": false
+  },
+  "frames": [
+    "sheet_0.png",
+    "sheet_30.png",
+    "sheet_60.png",
+    "sheet_late.png"
+  ]
+}

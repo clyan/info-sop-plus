@@ -1,8 +1,8 @@
 # workspace · 视频号洗发水类目 · 信息流编导工作区
 
-给剪辑输出可直接照着剪的视频脚本。两条主线：**选品排名**（从投放素材表里客观筛出最值得拆的视频）→ **脚本拆解**（拉片，输出 10 列脚本 Excel）。两条工作流都已固化为 skill。
+给剪辑输出可直接照着剪的视频脚本。三条 SOP：①**大盘选品**→拆解→AI 复刻；②**第三方视频**→拆解→AI 复刻；③**每周品牌/剪辑数据复盘**。目录按「一条视频一个项目」聚合，详见 `00_说明/目录结构说明.md`。
 
-> - **我是编导，只想知道日常怎么操作** → 看 [`日常操作手册.md`](日常操作手册.md)
+> - **我是编导，只想知道日常怎么操作** → 看 [`日常操作手册.md`](00_说明/日常操作手册.md)
 > - **AI 助手，对齐规矩** → 看 [`AGENT.md`](AGENT.md)
 > - 本文件：目录地图、环境、命令入口、常见问题、Git
 
@@ -10,23 +10,32 @@
 
 ```
 workspace/
-├── 日常操作手册.md         # 给编导的日常操作说明（不放命令）
-├── AGENT.md                # AI 工作指令：角色、协作方式、铁律
-├── CLAUDE.md               # Claude Code 入口，引入 AGENT.md
-├── README.md               # 本文件
-├── source/<日期>/          # 原始投放素材表（个护 / 美妆 xlsx，选品排名的输入，只读）
-├── 产出/<周一日期>/         # 按周归档的交付物
-│   ├── 洗发水类目视频排行榜_<构建日期>.xlsx   # 榜单：直播榜 / 小店榜 / CID榜 / 指标口径
-│   ├── 视频脚本拆解_<周一日期>.xlsx          # 本周脚本合集（由 segments/ 重建，勿手改）
-│   └── segments/<链路>_rank<NN>.json         # ★ 唯一事实源：一条视频一个 JSON
-└── skills/                  # 所有工作流的唯一载体
-    ├── video-selection-ranking/   # 选品排名：源表 → 榜单 Excel
-    └── video-script-breakdown/    # 脚本拆解：拉片 → 10 列脚本 Excel
+├── 00_说明/                  # 说明文档（日常手册 / 目录设计 / 安装提示 / 踩坑点）
+├── AGENT.md / CLAUDE.md      # 工作规矩（AI 读）
+├── INDEX.md                 # 全局导航：按需求找资料
+├── README.md                # 目录地图 / 环境 / 命令入口
+├── 10_输入/                 # 只读原始输入
+│   ├── 待归档视频/           # 收件箱（备用）：下载的视频丢这里
+│   ├── 大盘数据/<日期>/      # SOP1 投放素材表
+│   ├── 自有品牌数据/<周>/    # SOP3 品牌数据
+│   └── 剪辑台账/<周>/        # SOP3 剪辑情况表
+├── 20_榜单/<日期>/          # 选品排名产物
+├── 30_素材库/               # ★核心：一条视频 = 一个自包含项目
+│   ├── INDEX.md            # 素材库总索引
+│   ├── _收件箱/             # 收件箱：下载的视频丢这里，自动归档
+│   ├── V<NNN>_<商品>_<链路>/   # 大盘选品
+│   └── C<NNN>_<商品>_<链路>/   # 自下载/第三方
+│       ├── 00_项目卡.md
+│       ├── meta.json       # 含 url_hash 稳定指纹
+│       ├── 10_原片/ 20_画面帧/
+│       ├── 30_拆解脚本/segments.json   # ★唯一事实源
+│       └── 40_提示词/ 50_生成视频/
+├── 40_周复盘/<周>/          # SOP3 分析产物（含周复盘模板）
+├── 50_交付/<周>/            # 给剪辑的脚本（由分段编译，勿手改）
+└── skills/                  # 两个工作流 skill
 ```
 
-另有三个不常用但要知道的目录：`media/`（拉片素材库，自带 `INDEX.md` 索引；原片不进 git）、`.work/`（临时产物，随时可清）、`.workbuddy/memory/`（工作记忆）。
-
-`.gitignore`：`media/**/*.mp4`、`.work/`、`*.ref/`、`__pycache__/`。
+`.work/`（临时产物，随时可清）、`.workbuddy/memory/`（工作记忆）。`.gitignore`：`*.mp4`、`.work/`、`*.ref/`、`__pycache__/`。完整设计见 `00_说明/目录结构说明.md`。
 
 ## 环境准备
 
@@ -36,7 +45,7 @@ workspace/
 | Node.js | 建表引擎 `buildxlsx.mjs` | 需加入 PATH；引擎来自 WorkBuddy 的 `workbuddy-sheetagent` 插件，默认在 `~/.workbuddy/plugins/cache/workbuddy-builtin/workbuddy-sheetagent/` 下自动搜索，可用环境变量 `BUILDXLSX_ENGINE` 指定 |
 | ffmpeg | 抽帧 | 可选：PATH 里有就用，否则 `pip install imageio-ffmpeg`；可用 `FFMPEG_PATH` 指定 |
 
-一键装环境（给他人）：见 [`Windows安装Python和Node提示词.md`](Windows安装Python和Node提示词.md)。
+一键装环境（给他人）：见 [`Windows安装Python和Node提示词.md`](00_说明/Windows安装Python和Node提示词.md)。
 
 ## 工作流一 · 选品排名
 
@@ -44,7 +53,7 @@ workspace/
 
 ```bash
 python skills/video-selection-ranking/scripts/build_ranking.py <源表.xlsx> 洗发水 <输出.xlsx>
-# 例：python skills/video-selection-ranking/scripts/build_ranking.py source/20261215/个护1211-13.xlsx 洗发水 产出/20261214/洗发水类目视频排行榜_20261216.xlsx
+# 例：python skills/video-selection-ranking/scripts/build_ranking.py 10_输入/大盘数据/20261215/个护1211-13.xlsx 洗发水 20_榜单/20261215/洗发水类目视频排行榜_20261215.xlsx
 ```
 
 只读源表，不修改原始数据。权重、铁律、列映射见 [`skills/video-selection-ranking/SKILL.md`](skills/video-selection-ranking/SKILL.md)。
@@ -53,15 +62,21 @@ python skills/video-selection-ranking/scripts/build_ranking.py <源表.xlsx> 洗
 
 榜单视频 → 下载登记 → 口播转写 → 抽帧 → 分段 → **写分段 JSON** → **重建周表** → **校验**。
 
+**自己下载的视频**不用手动建目录/定编号：丢进 `30_素材库/_收件箱/`（或 `10_输入/待归档视频/`），说"归档收件箱"，AI 只问你缺的信息，然后自动入库。脚本入口（AI 用，用户不碰）：
+
 ```bash
 SKILL=skills/video-script-breakdown
 
-# 下载到 media/_incoming/ 后登记（签名链接会过期，拿到立即下载）
-python $SKILL/scripts/register_media.py media/_incoming/video.mp4 \
+python $SKILL/scripts/intake_media.py scan     # 扫收件箱→查重→生成待补清单 .work/intake/pending.json
+# AI 把用户补的字段填进 pending.json 的 answers
+python $SKILL/scripts/intake_media.py commit   # 自动编号(V/C)+建目录+归档+刷新索引
+
+# 下载到临时目录后登记到项目（V=大盘链接 / C=自下载；url_hash 反查）
+python $SKILL/scripts/register_media.py <临时video.mp4> \
   --account "<视频号>" --product "<商品名>" --chain 直播 --rank 3 --score 91.6 --url "<视频链接>" --move
 
-# 抽帧：每 2 秒一帧，输出 sheet_0.png / sheet_30.png / sheet_60.png
-python $SKILL/scripts/extract_frames.py media/<目录>/video.mp4 media/<目录>/
+# 抽帧到项目
+python $SKILL/scripts/extract_frames.py 30_素材库/V003_.../10_原片/video.mp4 30_素材库/V003_.../20_画面帧/
 
 # ★ 写好分段 JSON 后（格式见 assets/SEGMENT_FORMAT.md）：
 python $SKILL/scripts/save_segment.py <seg.json>             # 校验 + 原子保存，只写这一条
@@ -81,7 +96,7 @@ python $SKILL/scripts/prune_media.py --days 7
 
 ## 产出约定（摘要，细节看 skill）
 
-- **按周归档**：`产出/<周一日期>/`（`20261214` = 2026-12-14 那周）。下周新建目录，不混放。
+- **按视频项目聚合**：`30_素材库/<V|C><NNN>_<商品>_<链路>/`，`V`=大盘选品、`C`=自下载；编号永久固定、与排名解耦，一条视频的全链路资料住一起。
 - **一周一个 xlsx**：`视频脚本拆解_<周一日期>.xlsx`，单 sheet「脚本拆解」连续往下排，视频之间不空行。
 - **主表是 AI 基准**，由分段重建，不手改；人工调整复制一份 `_人工精修版.xlsx` 去改。
 
@@ -100,9 +115,12 @@ python $SKILL/scripts/prune_media.py --days 7
 ## Git
 
 - 主分支 `main`。提交信息用 conventional commits：`feat / fix / refactor / docs / chore`。
-- 不进 git：`.work/`、`media/**/*.mp4`、`__pycache__/`、`*.ref/`。
-- 进 git：`产出/`（含 `segments/*.json`）、`.workbuddy/memory/`、`media/INDEX.md`、各 `meta.json`。
+- 不进 git：`.work/`、`*.mp4`、`__pycache__/`、`*.ref/`。
+- 进 git：`10_输入/`~`50_交付/`（含项目卡、meta.json、segments.json、INDEX.md）、`.workbuddy/memory/`、各说明文档。
 
 ---
 
 最近更新：2026-12-16
+
+
+`.workbuddy/apps/` stores persistent WorkBuddy application configuration and is tracked with the repository.

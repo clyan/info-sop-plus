@@ -8,9 +8,13 @@
 - 综合分口径：直播/小店榜 = 完播率 35% + CVR 35% + 快滑率反向 20% + 播放时长 10%；CID 榜剔除 CVR = 完播 54% + 快滑反向 31% + 时长 15%。CTR 不进评分。
 - 记录：视频链接（K 列超链接 URL）、视频号、商品名、综合分。
 
-## 步骤 2 · 拉片下载 + 登记
+## 步骤 2 · 视频入库（两条入口）
 
-先临时下载，再用 `register_media.py` 归档成可读目录 `media/<日期>_<链路>_<视频号>/`：
+**入口 A · 用户自己下载的视频（SOP2）/ 用户说"归档收件箱"** → 走 `references/intake_sop.md`，
+用 `intake_media.py scan` + `commit` 两段式：扫描→只问缺失字段→自动分配 C 编号、建目录、写 meta/项目卡、刷新索引。
+用户不碰命令、不建目录、不定编号。收件箱位置：`30_素材库/_收件箱/` 或 `10_输入/待归档视频/`。
+
+**入口 B · 榜单视频（SOP1）** → 先临时下载，再用 `register_media.py` 归档到 `30_素材库/V<NNN>_<商品>_<链路>/10_原片/`：
 
 ```python
 from pathlib import Path
@@ -30,11 +34,11 @@ python <skill目录>/scripts/register_media.py "<临时视频路径>" \
   --rank <排名> --score <综合分> --url "<视频链接>" --move
 ```
 
-- 登记脚本会建规范目录、写 `meta.json`、重建 `media/INDEX.md`。**必须传 `--account`**，它是目录名的身份来源。
+- 登记脚本会建/定位项目、写 `meta.json`、重建 `30_素材库/INDEX.md`。**必须传 `--account`**；能传 `--url` 最好（url_hash 用于以后从大盘链接反查）。项目编号按 `--project-id` → url_hash 反查 → 自动新建定位：有大盘链接=`V<NNN>`，自己下载/无链接=`C<NNN>`；编号由计数器在锁内分配，不重复、不复用。
 - CDN 链接带 `dis_k`/`dis_t`/`sha256` 签名，**拿到立即下载**，过期返回 403 或空文件。
 - 不要硬编码 `~`、`/Users/`、`C:\` 或盘符——`Path.cwd()` / pathlib 自动适配当前系统。
 - 步骤 4 抽帧后，抽帧表要放进同一个规范目录（把输出目录指到该目录即可）。
-- 下载过渡文件（如 `_incoming/`）属于临时产物，用完即删；其他中间文件（素材 JSON、spec 骨架等）一律放 `.work/<任务名>/`，不要散落在 `media/` 或 `产出/` 旁边。
+- 下载过渡文件（如 `_incoming/`）属于临时产物，用完即删；其他中间文件（素材 JSON、spec 骨架等）一律放 `.work/<任务名>/`，不要散落在项目文件夹或 `50_交付/` 旁边。
 
 ## 步骤 3 · 口播转写
 
@@ -95,7 +99,7 @@ node "<buildxlsx.mjs 绝对路径>" "<spec.mjs 绝对路径>" "<输出.xlsx 绝�
 
 ## 步骤 9 · 归档复用与素材治理
 
-- 脚本交付后，把脚本相对路径回填到该视频目录的 `meta.json` 的 `script` 字段，再跑一次 `python <skill目录>/scripts/register_media.py --rebuild-index` 刷新 `media/INDEX.md`。
+- 交付后跑一次 `python <skill目录>/scripts/register_media.py --rebuild-index` 刷新 `30_素材库/INDEX.md`（会自动反映各环节状态）。
 - 素材追溯靠三样：`INDEX.md`（全局一览）、`meta.json`（单条全字段+链接）、抽帧联系表（画面证据）。**原片可删**——需要重看时凭 meta 里的视频链接从榜单重新拉片。
 - 原片膨胀治理（默认 dry-run，只报告不删）：
 
@@ -121,7 +125,7 @@ python <skill目录>/scripts/register_media.py --rebuild-index  # 删后刷新�
 
 ### 新架构（唯一正确做法）
 
-- **事实源**：每条视频一个独立 JSON，`产出/<week>/segments/<链路>_rank<NN>.json`；格式见 `assets/SEGMENT_FORMAT.md`。
+- **事实源**：每条视频一个独立 JSON，`30_素材库/<V|C><NNN>_<商品>_<链路>/30_拆解脚本/segments.json`；格式见 `assets/SEGMENT_FORMAT.md`。
 - **编译产物**：周表 xlsx 由全部分段脚本重建，随时可弃、可再生（已验证逐格零差异）。
 - **拆解新视频永远不读周表**：只读榜单目标行 + 本视频转写/抽帧。周表再大也不进上下文。
 - **并发安全**：各 agent 写各自的分段文件（文件名含链路+rank，天然隔离），用原子写（`save_segment.py`）；重建由 `rebuild_weekly.py` 加文件锁串行化，每次基于全量分段，杜绝旧快照覆盖。

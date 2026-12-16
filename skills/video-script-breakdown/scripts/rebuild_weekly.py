@@ -89,10 +89,10 @@ def main():
     if "--out" in sys.argv:
         out = Path(sys.argv[sys.argv.index("--out") + 1])
 
-    with FileLock(week):
+    with FileLock("rebuild"):
         segs = load_all_segments(week)
         if not segs:
-            print(f"无分段文件：{week_dir(week) / 'segments'}，未生成")
+            print(f"无分段文件：30_素材库/V*/30_拆解脚本/segments.json（week={week}），未生成")
             sys.exit(1)
 
         # 按全量分段生成数据：视频序号/段落序号全局重排

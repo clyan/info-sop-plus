@@ -1,0 +1,27 @@
+{
+  "project_id": "V005",
+  "week": "20261214",
+  "chain": "直播",
+  "rank": 5,
+  "score": 88.0,
+  "account": "三个魔发匠固发养发",
+  "product": "[田亮同款持证防脱控油固发] 三个魔发匠可比落防脱防断固发修护洗发水P",
+  "label": "三个魔发匠固发养发·[田亮同款] 三个魔发匠可比落防脱固发修护洗发水（直播榜/第5名/综合分88）",
+  "url": "http://adsmind.gdtimg.com/ads_svp_video__0b53emaccaaafeajxmhj7jvbwiyeeerqaika.f0.mp4?dis_k=6f2a0cf60fec249c7874d17606ec27e1&dis_t=1793760277&m=78b86e6bb1850063732713b070d3cb97&sha256=fba15d8fcc603db50e94494647743af009a827b7cbe95b6b1ba8d2487b092f41",
+  "url_clean": "http://adsmind.gdtimg.com/ads_svp_video__0b53emaccaaafeajxmhj7jvbwiyeeerqaika.f0.mp4",
+  "url_hash": "17e79f83",
+  "source_sop": "SOP1_大盘选品",
+  "source_board": "20_榜单/20261215/洗发水类目视频排行榜_20261215.xlsx",
+  "stage": {
+    "原片": true,
+    "画面帧": true,
+    "拆解脚本": true,
+    "提示词": false,
+    "生成视频": false
+  },
+  "frames": [
+    "sheet_0.png",
+    "sheet_30.png",
+    "sheet_60.png"
+  ]
+}

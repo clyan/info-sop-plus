@@ -1,125 +1,163 @@
 #!/usr/bin/env python3
-"""视频素材登记（跨平台 Windows / macOS / Linux）
+"""视频素材登记（跨平台 Windows / macOS / Linux）——按视频项目聚合结构。
 
-把下载的视频归档成可读目录名，写入 meta.json，并自动维护 media/INDEX.md 总索引。
-解决"media 里都是时间戳、不知道哪个是哪个"的问题。
+把下载的视频归档到 30_素材库/<V编号>_<商品>_<链路>/10_原片/，写项目 meta.json，
+并自动维护 30_素材库/INDEX.md。解决"大盘链接找不到对应素材"的问题。
 
 用法：
-    python register_media.py <视频路径> --account <视频号> --product <商品名> \
-        --chain <链路> --rank <排名> --score <综合分> --url <视频链接> \
-        [--script <脚本相对路径>] [--date YYYY-MM-DD] [--media-root <目录>]
-
-示例：
-    python register_media.py /path/video.mp4 \
-        --account "科芮实验室专注去屑" --product "二硫化硒去屑洗发水" \
-        --chain 直播 --rank 1 --score 94.1 --url "http://..." \
-        --script "产出/20261214/视频脚本拆解_20261214.xlsx" \
-        --source-board "产出/20261214/洗发水类目视频排行榜_20261215.xlsx"
+    python register_media.py <视频路径> --account <视频号> [--product <商品名>] \
+        [--chain <链路>] [--rank <排名>] [--score <综合分>] [--url <视频链接>] \
+        [--project-id <V编号>] [--date YYYY-MM-DD] [--move]
 
 行为：
-    1. 目标目录 = <media-root>/<日期>_<链路>_<视频号简称>/
-    2. 视频复制/移动为 video.mp4（默认复制，加 --move 则移动）
-    3. 写 meta.json（含全部元数据 + 抽帧表清单 + 关联脚本）
-    4. 重建 INDEX.md（扫描所有 meta.json，按日期倒序）
+    1. 定位项目：--project-id → url_hash 反查 → 自动分配新 V<NNN> 号
+    2. 原片复制到 <项目>/10_原片/video.mp4，抽帧表复制到 <项目>/20_画面帧/
+    3. 更新 meta.json（含 url_hash 稳定指纹 + 阶段勾选）
+    4. 重建 30_素材库/INDEX.md
 
-单独刷新索引（不登记新视频）：
-    python register_media.py --rebuild-index [--media-root <目录>]
-
-依赖：Python 3 标准库。默认 media-root = 当前工作目录/media。
+单独刷新索引：python register_media.py --rebuild-index
+依赖：Python 3 标准库。根目录从脚本位置推导，不写死盘符。
 """
-import os
-import re
 import sys
+import re
 import json
 import shutil
 import argparse
-from datetime import datetime
 from pathlib import Path
+from datetime import datetime
+from urllib.parse import urlsplit
 
 INDEX_NAME = "INDEX.md"
 META_NAME = "meta.json"
+ROOT = Path(__file__).resolve().parents[3]
+LIB = ROOT / "30_素材库"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from segment_lib import next_project_id, file_content_hash  # noqa: E402  统一编号分配（持久化计数+锁）
 
 
-def safe_name(s, maxlen=24):
-    """把视频号转成可作目录名的安全短名。"""
-    s = re.sub(r'[\\/:*?"<>|\r\n\t]', "", s).strip()
+def safe_name(s, maxlen=12):
+    s = re.sub(r'[\\/:*?"<>|\r\n\t]', "", s or "").strip()
     s = re.sub(r"\s+", "", s)
     return (s[:maxlen] or "未命名")
 
 
-def rebuild_index(media_root):
-    """扫描所有视频目录下的 meta.json，重建 INDEX.md。"""
-    rows = []
-    for meta_path in sorted(media_root.glob(f"*/{META_NAME}")):
-        try:
-            m = json.loads(meta_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        d = meta_path.parent
-        video = d / m.get("video", "video.mp4")
-        frames = m.get("frames", [])
-        script = m.get("script") or ""
-        rows.append({
-            "date": m.get("date", ""),
-            "chain": m.get("chain", ""),
-            "account": m.get("account", ""),
-            "product": m.get("product", ""),
-            "rank": m.get("rank", ""),
-            "score": m.get("score", ""),
-            "dir": d.name,
-            "size_mb": round(video.stat().st_size / 1024 / 1024, 1) if video.is_file() else None,
-            "frames": len(frames),
-            "script": script,
-        })
+def url_hash(url: str) -> str:
+    import hashlib
+    try:
+        u = urlsplit(url)._replace(query="", fragment="").geturl()
+    except Exception:
+        u = url or ""
+    return hashlib.md5(u.encode("utf-8")).hexdigest()[:8]
 
-    rows.sort(key=lambda r: (r["date"], str(r["rank"])), reverse=True)
+
+def clean_url(url: str) -> str:
+    try:
+        return urlsplit(url)._replace(query="", fragment="").geturl()
+    except Exception:
+        return url
+
+
+def short_name(s: str) -> str:
+    s = s or ""
+    if "三个魔发匠" in s:
+        return "三个魔发匠防脱"
+    if "二硫化硒" in s:
+        return "科芮二硫化硒"
+    if "牙膏" in s:
+        return "于震修护牙膏"
+    return safe_name(s.split("·")[0] if "·" in s else s, 12)
+
+
+def all_projects():
+    return sorted((p for p in LIB.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3}_", p.name)), key=lambda p: p.name)
+
+
+def find_by_hash(uh, url):
+    for d in all_projects():
+        mp = d / META_NAME
+        if not mp.exists():
+            continue
+        try:
+            m = json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if uh and m.get("url_hash") == uh:
+            return d
+        if url and m.get("url") and clean_url(m["url"]) == clean_url(url):
+            return d
+    return None
+
+
+def rebuild_index():
+    rows = []
+    for d in all_projects():
+        mp = d / META_NAME
+        if not mp.exists():
+            continue
+        try:
+            m = json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        video = d / "10_原片" / "video.mp4"
+        frames = list((d / "20_画面帧").glob("sheet_*.png"))
+        st = m.get("stage", {})
+        rows.append({
+            "pid": m.get("project_id", d.name[:4]), "dir": d.name,
+            "chain": m.get("chain", ""), "rank": m.get("rank", ""),
+            "score": m.get("score", ""), "account": m.get("account", ""),
+            "product": m.get("product", ""), "uh": m.get("url_hash", ""),
+            "size": round(video.stat().st_size / 1024 / 1024, 1) if video.is_file() else None,
+            "frames": len(frames),
+            "orig": "✓" if st.get("原片") else "—",
+            "script": "✓" if (d / "30_拆解脚本" / "segments.json").exists() else "—",
+            "prompt": "✓" if list((d / "40_提示词").glob("*.md")) else "—",
+            "gen": "✓" if list((d / "50_生成视频").glob("*.mp4")) else "—",
+        })
+    rows.sort(key=lambda r: r["pid"])
 
     lines = [
-        "# media 素材索引",
+        "# 素材库索引 · 一条视频一个项目",
         "",
-        "每行一个已登记视频。目录名 = `日期_链路_视频号`；点目录进去看 meta.json 与抽帧表。",
-        "原片可按需用 `prune_media.py` 清理，元数据与抽帧表会保留。",
+        "每个 `<前缀><编号>_<商品>_<链路>/` 是自包含文件夹：原片 / 画面帧 / 拆解脚本 / 提示词 / 生成视频。",
+        "前缀：`V`=大盘选品(SOP1)，`C`=自己下载/第三方(SOP2)；两条序列各自递增、永久固定、与排名解耦。",
+        "编号由计数器在锁内分配，删了项目目录也不会复用；`url_hash` 是从大盘链接反查项目的稳定指纹（去签名参数）。",
         "",
-        "| 日期 | 链路 | 视频号 | 商品 | 排名 | 综合分 | 原片(MB) | 抽帧 | 脚本 | 目录 |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| 项目ID | 目录 | 链路 | 排名 | 综合分 | 视频号 | 商品 | url_hash | 原片 | 帧 | 脚本 | 提示词 | 成片 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
-        size = r["size_mb"] if r["size_mb"] is not None else "已删"
-        script = f"[{Path(r['script']).name}]({r['script'].replace(os.sep, '/')})" if r["script"] else "—"
-        product = r["product"].replace("|", "/")[:40]
+        size = f"{r['size']}MB" if r["size"] is not None else "已删"
         lines.append(
-            f"| {r['date']} | {r['chain']} | {r['account']} | {product} | "
-            f"{r['rank']} | {r['score']} | {size} | {r['frames']} | {script} | [{r['dir']}]({r['dir']}/) |"
+            f"| {r['pid']} | [{r['dir']}]({r['dir']}/) | {r['chain']} | {r['rank']} | {r['score'] or '—'} | "
+            f"{r['account']} | {r['product'][:24]} | `{r['uh']}` | {r['orig']} | {r['frames']} | "
+            f"{r['script']} | {r['prompt']} | {r['gen']} |"
         )
-    lines += ["", f"共 {len(rows)} 条。登记新视频用 `register_media.py`；此文件由脚本自动生成，勿手改。", ""]
-
-    idx = media_root / INDEX_NAME
+    lines += ["", f"共 {len(rows)} 条。此文件由 register_media.py 自动生成，勿手改。", ""]
+    idx = LIB / INDEX_NAME
+    idx.parent.mkdir(parents=True, exist_ok=True)
     idx.write_text("\n".join(lines), encoding="utf-8")
     return idx, len(rows)
 
 
 def main():
-    ap = argparse.ArgumentParser(description="视频素材登记与索引")
+    ap = argparse.ArgumentParser(description="视频素材登记与索引（按视频项目聚合）")
     ap.add_argument("video", nargs="?", help="视频文件路径")
     ap.add_argument("--account", help="视频号")
     ap.add_argument("--product", default="", help="商品名")
-    ap.add_argument("--chain", default="", help="链路（直播/小店/CID）")
+    ap.add_argument("--chain", default="直播", help="链路（直播/小店/CID）")
     ap.add_argument("--rank", default="", help="排名")
     ap.add_argument("--score", default="", help="综合分")
     ap.add_argument("--url", default="", help="视频链接")
-    ap.add_argument("--script", default="", help="关联脚本相对路径（相对项目根）")
-    ap.add_argument("--source-board", default="", help="来源榜单相对路径（按周归档后路径每周不同，按需传入）")
+    ap.add_argument("--project-id", default="", help="项目编号（V/C）；不给则按 url_hash 反查或自动分配")
+    ap.add_argument("--prefix", default="", help="新项目前缀：V=大盘选品 / C=自下载(第三方)；不给则按有无 URL 判断")
     ap.add_argument("--date", default="", help="日期 YYYY-MM-DD，默认今天")
-    ap.add_argument("--media-root", default="", help="media 根目录，默认当前工作目录/media")
     ap.add_argument("--move", action="store_true", help="移动视频而非复制")
     ap.add_argument("--rebuild-index", action="store_true", help="只重建 INDEX.md")
     args = ap.parse_args()
 
-    media_root = Path(args.media_root) if args.media_root else Path.cwd() / "media"
-    media_root.mkdir(parents=True, exist_ok=True)
-
     if args.rebuild_index:
-        idx, n = rebuild_index(media_root)
+        idx, n = rebuild_index()
         print(f"索引已重建: {idx}（{n} 条）")
         return
 
@@ -132,44 +170,62 @@ def main():
         sys.exit(2)
 
     date = args.date or datetime.now().strftime("%Y-%m-%d")
-    dirname = f"{date}_{args.chain}_{safe_name(args.account)}".rstrip("_")
-    dest_dir = media_root / dirname
-    dest_dir.mkdir(parents=True, exist_ok=True)
+    uh = url_hash(args.url)
+    # 定位项目
+    proj = None
+    pid = args.project_id.strip()
+    if pid:
+        hits = list(LIB.glob(f"{pid}_*"))
+        proj = hits[0] if hits else None
+    if proj is None:
+        proj = find_by_hash(uh, args.url)
+    if proj is None:
+        # 新项目前缀：显式 --prefix 优先；否则有链接→V（大盘），无链接→C（自下载）
+        prefix = args.prefix.strip().upper() if args.prefix else ("V" if args.url.lower().startswith("http") else "C")
+        pid = next_project_id(prefix)
+        dname = f"{pid}_{short_name(args.product or args.account)}_{args.chain}"
+        proj = LIB / dname
+    for sub in ("10_原片", "20_画面帧", "30_拆解脚本", "40_提示词", "50_生成视频"):
+        (proj / sub).mkdir(parents=True, exist_ok=True)
 
-    video_dst = dest_dir / "video.mp4"
+    video_dst = proj / "10_原片" / "video.mp4"
     if video_src.resolve() != video_dst.resolve():
         if args.move:
             shutil.move(str(video_src), str(video_dst))
         else:
             shutil.copy2(str(video_src), str(video_dst))
 
-    # 抽帧表：若视频同目录已有 sheet_*.png，一并纳入
     frames = sorted(p.name for p in video_src.parent.glob("sheet_*.png"))
     for name in frames:
-        target = dest_dir / name
+        target = proj / "20_画面帧" / name
         if not target.exists():
             shutil.copy2(str(video_src.parent / name), str(target))
 
-    meta = {
-        "date": date,
-        "chain": args.chain,
-        "rank": args.rank,
-        "score": args.score,
-        "account": args.account,
-        "product": args.product,
-        "url": args.url,
-        "source_board": args.source_board,
-        "video": "video.mp4",
-        "frames": frames,
-        "script": args.script,
+    mp = proj / META_NAME
+    meta = {}
+    if mp.exists():
+        try:
+            meta = json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            meta = {}
+    pid = meta.get("project_id") or proj.name[:4]
+    st = meta.get("stage", {})
+    st["原片"] = True
+    if frames:
+        st["画面帧"] = True
+    meta.update({
+        "project_id": pid, "date": date, "chain": args.chain, "rank": args.rank,
+        "score": args.score, "account": args.account, "product": args.product,
+        "url": args.url, "url_clean": clean_url(args.url), "url_hash": uh,
+        "content_hash": file_content_hash(video_dst) if video_dst.is_file() else "",
+        "video": "10_原片/video.mp4", "frames": frames, "stage": st,
         "registered_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    }
-    (dest_dir / META_NAME).write_text(
-        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    })
+    mp.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    idx, n = rebuild_index(media_root)
-    print(f"已登记: {dest_dir}")
+    idx, n = rebuild_index()
+    print(f"已登记: {proj}")
+    print(f"项目ID: {pid}  url_hash: {uh}")
     print(f"索引: {idx}（{n} 条）")
 
 
