@@ -35,6 +35,13 @@
 ```json
 {
   "project_id": "V008",
+  "billing": {
+    "total": null,
+    "unit": "积分 | 元 | token",
+    "source": "平台账单/额度明细页或截图；未回传填 null",
+    "recorded_at": null,
+    "note": "能拆到环节就拆分项；拆不到只记总额；不臆造单价折算"
+  },
   "model_calls": [
     {
       "stage": "asr | firstframe | video | tts | other",
@@ -46,7 +53,9 @@
       "retries": 0,
       "failures": 0,
       "bytes": 3060000,
-      "note": "可选：失败原因 / 返工说明"
+      "quota": null,
+      "quota_unit": "积分",
+      "note": "可选：失败原因 / 返工说明 / 本环节分项额度"
     }
   ],
   "frames": { "body_fps": 0.5, "hook_fps": 4, "hook_frame_count": 60, "hook_duration_sec": 14.5 },
@@ -55,7 +64,7 @@
 }
 ```
 
-> 平台 token/积分单价未回传时，只记调用次数与产物规格，不折算金额。
+**账单回写规则**：收尾时从平台账单把分项额度补进日志——顶层 `billing.total` 记总额，每个 `model_calls` 项的 `quota` 记该环节分项（视频 / 首帧生图 / 转写 / 配音各归各），`quota_unit` 标明单位。平台只给总额、拆不到环节时，分项 `quota` 留 `null`，不要按次数或秒数反推单价。**单价未回传时只记调用次数与产物规格，不折算金额。**
 
 ## 2.3 遗留待办写进 `meta.json.open_tasks`
 
