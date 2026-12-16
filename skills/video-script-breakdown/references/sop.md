@@ -109,3 +109,44 @@ python <skill目录>/scripts/register_media.py --rebuild-index  # 删后刷新�
 - spec 留在 `.work/<表名>/`（临时产物目录，可随时清空；需要改表时从 xlsx 反推或从 JSON 重建）。
 - 把本次结论追加到 `.workbuddy/memory/YYYY-MM-DD.md`（append-only）；稳定流程写入 `MEMORY.md`。
 - 下次同格式拆解：只改 spec 的 `videoUrl`/`objectLabel`/`segs` 重建，不必重复拉片（除非换视频）。
+
+---
+
+## 【2026-12-16 架构升级】分段事实源 + 可重建周表（覆盖上面步骤 7-8 的旧做法）
+
+### 背景：为什么要改
+
+多个会话/agent 并发拆解同一周时，若都"读整张 xlsx → 追加几行 → 写回"，后写者会用自己读入时的旧快照覆盖先写者，导致已写入的视频莫名丢失（本项目第3名曾被 rank4-6 会话冲掉）。同时周表越滚越大，每次读全表进上下文最终会爆。
+
+### 新架构（唯一正确做法）
+
+- **事实源**：每条视频一个独立 JSON，`产出/<week>/segments/<链路>_rank<NN>.json`；格式见 `assets/SEGMENT_FORMAT.md`。
+- **编译产物**：周表 xlsx 由全部分段脚本重建，随时可弃、可再生（已验证逐格零差异）。
+- **拆解新视频永远不读周表**：只读榜单目标行 + 本视频转写/抽帧。周表再大也不进上下文。
+- **并发安全**：各 agent 写各自的分段文件（文件名含链路+rank，天然隔离），用原子写（`save_segment.py`）；重建由 `rebuild_weekly.py` 加文件锁串行化，每次基于全量分段，杜绝旧快照覆盖。
+
+### 操作步骤（拆解一条新视频）
+
+```bash
+# 1~6 步同前：读榜(仅目标行) → 下载登记 → 转写 → 抽帧 → 分段 → 写三要素
+
+# 7. 写本条视频的 segment JSON 到临时目录，例如 .work/<任务>/seg.json
+#    结构严格按 assets/SEGMENT_FORMAT.md；segments 的 t 必须首尾相接
+
+# 8. 校验并原子保存到分段目录（只写这一条，不碰周表）
+python <skill目录>/scripts/save_segment.py .work/<任务>/seg.json
+
+# 9. 从全部分段重建周表（带锁；Windows 引擎 EBUSY 已自动接管 building 文件）
+python <skill目录>/scripts/rebuild_weekly.py 20261214
+
+# 10. 只读校验，输出简短摘要（不把全表塞进上下文）
+python <skill目录>/scripts/check_weekly.py 20261214
+```
+
+### 关键约束
+
+- **不要用 sheet-agent 原位往 xlsx 追加行**——那又回到"读表→写回"的并发老路；即便单次看似安全，多会话并行必出事。
+- **不要因为引擎报 EBUSY 就手工改名或重跑**：`rebuild_weekly.py` 已处理，它读 building 文件原子替换目标。
+- **校验以 `check_weekly.py` 为准**：sheet-agent 对该文件有缓存，重建后回读可能仍是旧内容（曾误报第3名缺失）。
+- **修正某条视频**：只改它对应的 segment JSON（`save_segment.py` 覆盖保存），再重建；其他视频零影响。
+- **改排名/重新排序**：改 segment 里的 chain/rank，重建即自动按链路+rank 重排并全局重编号，无需手工挪行。
