@@ -1,0 +1,25 @@
+{
+  "project_id": "V010",
+  "date": "2026-12-17",
+  "chain": "直播",
+  "rank": "9",
+  "score": "84.3",
+  "account": "故事树防脱固根密发专场",
+  "product": "故事树【于震推荐】【持证防脱】乌斯曼草洗发露防脱固根密发控油蓬松洗发露",
+  "category_tags": [
+    "hair_anti_loss",
+    "hair_oil_control",
+    "hair_herbal"
+  ],
+  "channel_key": "live",
+  "url": "http://adsmind.gdtimg.com/ads_svp_video__0bc3laaniaaafaajmdispnvruwae2rmabvca.f0.mp4?dis_k=598016b5ed345b0fe84eff643375f10c&dis_t=1796358772&m=27fb5a8a44acc2562bfd21e5b82e00dc",
+  "url_clean": "http://adsmind.gdtimg.com/ads_svp_video__0bc3laaniaaafaajmdispnvruwae2rmabvca.f0.mp4",
+  "url_hash": "a24df3e1",
+  "content_hash": "27fb5a8a44acc2562bfd21e5b82e00dc",
+  "video": "10_原片/video.mp4",
+  "frames": [],
+  "stage": {
+    "原片": true
+  },
+  "registered_at": "2026-12-17 03:15:58"
+}
