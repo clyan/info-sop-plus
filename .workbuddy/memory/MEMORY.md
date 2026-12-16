@@ -24,6 +24,14 @@
 - **临时产物一律放 `.work/`（用户明确 2026-12-16）**：中间 JSON、spec 骨架、过渡文件都写 `.work/<任务名>/`，交付后清掉；`.work/`、`*.ref/`、`media/`、`__pycache__/` 均不进 git。原 `.sheet-materials/` 已删除，不要再按该路径找文件。
 - **skill 必须在 Windows 可执行（用户明确 2026-12-15）**：脚本入口一律 Python（`.py`），不写 `.sh`；路径用 `pathlib`，不硬编码盘符/`~`/`/Users/`；外部工具（引擎/ffmpeg）用环境变量 `BUILDXLSX_ENGINE` / `FFMPEG_PATH` 覆盖，否则在 `Path.home()/.workbuddy/...` 或 PATH 下自动搜索；JS spec 用 `fileURLToPath` 兼容中文路径。
 
+## 文档分工（2026-12-16 去重定案）
+- `AGENT.md`：只放规矩（角色 / 协作方式 / 铁律 / 待补充），不写目录表、命令、列格式。
+- `README.md`：只放地图（目录结构 / 环境 / 命令入口 / 常见问题 / Git）。
+- `CLAUDE.md`：一行 `@AGENT.md`，Claude Code 与 WorkBuddy 共用同一份规矩。
+- `日常操作手册.md`：给用户的非技术版日常说明，只写"放哪个文件 / 对 AI 说哪句话 / 打开哪个 Excel"，不含命令。用户明确：**`source/20261215/个护1211-13.xlsx` 只是其中一份素材表，后续不断有新表**，手册里路径只能作示例。
+- 格式与流程细节的唯一来源是 skill 的 `SKILL.md` / `references/`；上文档发现重复时按此分工改，不要再往 AGENT/README 里塞细节。
+- 当前脚本表为 **10 列**（A=视频序号），`references/output_format.md` 已更新；历史日志里的"9 列"是当时事实，不改。
+
 ## 现有资产
 - `产出/洗发水类目视频排行榜.xlsx`：4 张表（直播榜 87 / 小店榜 54 / CID榜 19 / 指标口径），按四级类目=洗发水筛选、视频链接去重、链路分组综合分排序。
 - `skills/video-selection-ranking/`：原 `视频选品工作流/` 改造而成，含 rank.py、build_ranking.py、ranking_spec.mjs、ranks_example.json、指标与数据契约参考；示例数据回归验证通过。

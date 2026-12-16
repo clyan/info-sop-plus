@@ -1,6 +1,6 @@
 ---
 name: video-script-breakdown
-description: 把视频号/广告带货视频拉片拆解成可直接交给剪辑的 9 列脚本 Excel（视频链接/脚本拆解/序号/时间区间/时长/脚本功能/口播字幕/画面剪辑/运镜节奏）。当用户要求"拆解视频输出脚本""按截图格式输出脚本excel""拉片""拆解排行榜视频""把视频拆成分镜脚本"等，或需要复现洗发水/个护类目视频的脚本拆解工作流时使用。适用于已有视频链接或视频文件、需要产出文字脚本交付给剪辑的场景。
+description: 把视频号/广告带货视频拉片拆解成可直接交给剪辑的 10 列脚本 Excel（视频序号/视频链接/脚本拆解/序号/时间区间/时长/脚本功能/口播字幕/画面剪辑/运镜节奏）。当用户要求"拆解视频输出脚本""按截图格式输出脚本excel""拉片""拆解排行榜视频""把视频拆成分镜脚本"等，或需要复现洗发水/个护类目视频的脚本拆解工作流时使用。适用于已有视频链接或视频文件、需要产出文字脚本交付给剪辑的场景。
 agent_created: true
 ---
 
@@ -10,7 +10,7 @@ agent_created: true
 
 把一条视频（本地 mp4 或广告 CDN 链接）拆成按时间轴排列的脚本表，产出可直接交给剪辑的 Excel。这是信息流编导的核心交付物：不是分析结论，是能照着剪的脚本。
 
-本 skill 固化了 9 步 SOP、9 列输出格式规范，以及一个经过验证的 spec 模板。适用于任何"看视频 → 拆脚本 → 出 Excel"的任务。
+本 skill 固化了 9 步 SOP、10 列输出格式规范，以及分段事实源 + 可重建周表的三个脚本。适用于任何"看视频 → 拆脚本 → 出 Excel"的任务。
 
 ## When to Use
 
@@ -107,8 +107,12 @@ python <skill目录>/scripts/register_media.py <视频路径> \
 ## Resources
 
 - `references/sop.md` — 9 步详细 SOP、命令、踩坑与判断口径
-- `references/output_format.md` — 9 列格式规范、脚本功能标签体系、样式参数
-- `assets/spec_template.mjs` — 经过验证的建表 spec 模板，复制后填分段数据即可
+- `references/output_format.md` — 10 列格式规范、脚本功能标签体系、样式参数
+- `assets/SEGMENT_FORMAT.md` — 分段 JSON 字段定义（唯一事实源的格式）
+- `assets/spec_template.mjs` — 旧版单视频建表 spec 模板（重建周表已由 `rebuild_weekly.py` 接管，仅供改样式参考）
+- `scripts/save_segment.py` — 校验并原子保存单条视频分段
+- `scripts/rebuild_weekly.py` — 从全部分段重建周表 xlsx（带锁、接管 EBUSY）
+- `scripts/check_weekly.py` — 只读校验，直解 XML 输出简短摘要
 - `scripts/extract_frames.py` — 关键帧联系表抽取脚本（跨平台，自动定位 ffmpeg）
 - `scripts/register_media.py` — 素材登记脚本：规范目录名 + meta.json + 自动维护 INDEX.md
 - `scripts/prune_media.py` — 原片清理脚本（默认 dry-run，保留 meta/抽帧表/脚本）
