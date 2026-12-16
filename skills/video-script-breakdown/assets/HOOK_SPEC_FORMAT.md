@@ -22,8 +22,8 @@
 
 - `30_素材库/品牌资产/` — **通用资产库**（产品实拍图、我方代言人图与授权口径、`00_品牌视觉卡.md`、剪辑通用贴片），所有视频共用
 - `30_素材库/视频项目/<V|C><NNN>_<商品>_<链路>/40_提示词/` — **单条视频/单个链接专用目录**：
-  - `hook_spec.json` — 结构化复刻数据包（跨模型传输与二次编译的唯一事实源）
-  - `hook_prompt.md` — 结构化分栏提示词 + 首帧与图生视频提示词
+  - `hook_spec.json` — 结构化复刻数据包（跨模型传输与二次编译的唯一事实源；只放槽位字段，不落成文 prompt）
+  - `hook_prompt.md` — 结构化分栏提示词 + 首帧与图生视频提示词（成文可执行词的唯一载体；每镜 Step1/Step2 独立成块，不另导独立 `.txt` 副本）
   - `钩子剪辑衔接单.xlsx` — 从 `hook_spec.json` 导出的剪辑交付文件
   - `hook_firstframe.png` / `hook_grid.png` / `hook_firstframe_clean.png` — 该条视频的原片首帧、高频联系表与换好本品/代言人后的锁定首帧图
 
@@ -181,7 +181,7 @@
         "speaker_id": "画外音_女 | sub_01 | 拟人角色 | null",
         "dialogue_text": "若有口播填本品口径台词原文；无口播填 null",
         "char_count": 11,
-        "max_safe_chars_at_5cps": 9,
+        "max_safe_chars_at_5cps": 20,
         "voice_style": "干脆利落、带劝告/反问语气、信息流1.15x快节奏（无口播填 null）"
       },
       "negative_constraints": [
@@ -218,6 +218,7 @@
 - `category_tags[]`：类目标签字典见 `../references/category/README.md`（`hair_anti_loss` / `hair_dandruff` / `hair_oil_control` / `hair_herbal` / `hair_dye` / `oral_care` / `generic_personal_care`）；一条商品可命中多个，Stage 2 按标签挂对应类目 overlay。
 - `channel_key`：`live` / `shop` / `cid`，字典见 `../references/channel/README.md`；决定链路节奏与口播口径。
 - `category`：自由文本类目名（如「防脱洗发水」），仅作人读备注；机器归类以 `category_tags` 为准。
+- `audio_and_dialogue.char_count`：本镜台词/画外音实际字数；`max_safe_chars_at_5cps`：按 `5字/秒 × ai_gen_duration_sec` 估算的本镜字数上限（4s 镜 ≈ 20、5s 镜 ≈ 25），Mode A 静音镜人物不念词、该上限仅约束后期画外音的单镜承载量；超字必须拆句或改 Mode A，不得压进同一镜。
 
 ## 三、可直接复制给任意 AI 的三段元提示词（全模型无关 · 支持缺料先出稿 + 后续回填）
 

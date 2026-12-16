@@ -6,3 +6,5 @@ __pycache__/
 *.mp4
 !**/50_生成视频/**/*.mp4
 models/
+
+*.miora

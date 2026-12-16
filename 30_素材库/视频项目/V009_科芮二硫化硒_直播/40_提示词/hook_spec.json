@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "project_id": "V009",
+    "category": "防脱洗发水（对标：二硫化硒去屑止痒）",
+    "category_tags": ["hair_dandruff", "hair_oil_control"],
+    "channel_key": "live",
+    "platform": "视频号",
+    "hook_type": "恐惧冲突 + 拟人剧情",
+    "hook_duration_sec": 9,
+    "duration_boundary_basis": "口播「非要等我长到脸上了才想起来给我买」完整语义句落点约 8.8s，9.0s 校验为母子情景剧对话单元收束；场景未硬切，取口播语义为准。",
+    "aspect_ratio": "9:16",
+    "visual_style_mode": "实拍情景剧 + 生活随拍",
+    "ai_realism_target": "普通中国家庭真实玄关生活感，保留少年皮肤毛孔与轻微油光、自然碎发，严禁韩系磨皮与塑料AI精修感",
+    "target_generator": "generic"
+  },
+  "brand_product_anchor": {
+    "product_name": "三个魔发匠防脱洗发水",
+    "competitor_detected_internal_only": "原片为科芮实验室二硫化硒（竞品）；本钩子段为母子情景剧、无产品瓶出镜，仅需剥离原片字幕与底部代言人角标，无竞品包装需替换。",
+    "packaging_visual_dna": "米黄色/奶茶色磨砂圆肩按压瓶，白色宽扁泵头；挤出金黄琥珀色半透明粘稠精华乳液；揉搓产生细密绵实白色泡沫（不要求AI生成瓶身小字，文字由换品首帧图或剪辑后期贴合）。",
+    "product_forms": {
+      "display_bottle": "本钩子段无产品出镜；正文段陈列用本品瓶严格按 packaging_visual_dna 还原。",
+      "handheld_prop": "本钩子段无手持产品。"
+    },
+    "spokesperson_name": "田亮（以品牌视觉卡为准；本钩子段无代言人出镜）",
+    "spokesperson_visual_dna": "[待补:我方代言人外貌穿搭]",
+    "spokesperson_ai_allowed": false,
+    "spokesperson_ai_note": "合同未授权AI改明星脸；本钩子段无代言人，无需替换。",
+    "core_selling_points_visual": [
+      "金黄精华流动性与拉丝粘稠感",
+      "绵密泡沫包裹头皮与发丝",
+      "洗后发根蓬松清爽"
+    ],
+    "compliance_redlines": [
+      "禁止出现医疗白大褂/医院招牌",
+      "禁止恐怖密集头螨、流脓溃烂头皮或肩颈以下裸露画面",
+      "禁止在AI画面内直接生成「生发/根治/第一/100%」等文字",
+      "视频号免责声明与产品角标全部剥离到剪辑后期，不进AI提示词"
+    ]
+  },
+  "asset_bindings": {
+    "status": "ready",
+    "product_ref": {
+      "slot": "[REF_PRODUCT]",
+      "status": "bound",
+      "file_path": "30_素材库/品牌资产/10_产品图/三个魔发匠防脱精华洗发乳_正面.png",
+      "fallback_text_anchor": "米黄色磨砂圆肩按压瓶、白色泵头"
+    },
+    "spokesperson_ref": {
+      "slot": "[REF_SPOKESPERSON]",
+      "status": "not_needed",
+      "file_path": null,
+      "fallback_text_anchor": "本钩子段无代言人出镜"
+    }
+  },
+  "visual_dna": {
+    "camera_and_optics": {
+      "device_feel": "智能手机后置生活随拍",
+      "focal_length_eq": "35mm日常人眼",
+      "depth_of_field": "中等景深，环境与人物均可辨",
+      "shake_level": "轻微手持呼吸微晃"
+    },
+    "lighting_and_color": {
+      "key_light": "普通家庭室内暖色顶灯 + 门口自然光混合",
+      "color_temp": "约4000K暖调生活光（推断）",
+      "color_contrast": "日常低饱和真实影调",
+      "skin_and_hair_texture": "可见少年额头轻微油光、皮肤毛孔与自然碎发，禁止磨皮"
+    },
+    "environment_anchor": {
+      "setting": "普通中国家庭入户玄关",
+      "surfaces": "浅木纹玄关柜、深棕色木门、米白墙面",
+      "clutter_props": "玄关柜上钥匙、保温杯、眼镜、小罐子等生活杂物，少年黑色双肩书包"
+    },
+    "subjects": [
+      {
+        "subject_id": "sub_01",
+        "role": "少年（钩子主视角）",
+        "gender_age": "15-17岁中国少年",
+        "face_and_expression": "圆脸单眼皮、素颜，委屈皱眉微张嘴，抬手指脸颊",
+        "hair_and_scalp_dna": "黑色短碎发自然蓬松，无造型感",
+        "wardrobe": "蓝白拼色短袖运动校服上衣、深蓝长裤、黑色双肩书包",
+        "held_props": "无",
+        "copyright_risk_flag": false,
+        "spokesperson_policy": "not_applicable",
+        "copyright_risk_note": "素人情景剧角色，非公众人物。"
+      },
+      {
+        "subject_id": "sub_02",
+        "role": "母亲（身后数落）",
+        "gender_age": "40-45岁中国女性",
+        "face_and_expression": "自然妆、神情急切，伸手向前做数落状",
+        "hair_and_scalp_dna": "深棕中长发自然披肩",
+        "wardrobe": "米色针织开衫 + 深色内搭",
+        "held_props": "无",
+        "copyright_risk_flag": false,
+        "spokesperson_policy": "not_applicable",
+        "copyright_risk_note": "素人情景剧角色，非公众人物。"
+      }
+    ]
+  },
+  "post_production_strip": {
+    "description": "以下元素原片有，但AI生图/生视频阶段必须100%剥离，全部交剪辑后期添加",
+    "top_disclaimer_bar": "原片顶部免责小字条（非医疗/使用效果因人而异）——剥离",
+    "bottom_brand_overlay": "原片底部代言人小头像+品名条、右下角产品PNG——本钩子段无，仍不进AI画面",
+    "burned_in_subtitles": "原片屏幕白字黑边字幕「我头屑多是因为有马拉色菌」等——全部剥离，配音与花字交剪辑后期",
+    "pip_windows": "无"
+  },
+  "shots": [
+    {
+      "shot_id": "S01",
+      "orig_time_range": "00:00.0-00:09.0",
+      "orig_duration_sec": 9,
+      "ai_gen_duration_sec": 5,
+      "editor_use_range": "00:00.0-00:05.0",
+      "editor_media_path": "50_生成视频/V009钩子成片.mp4",
+      "editor_visual_note": "少年背书包站在玄关柜前抬手指脸委屈皱眉，身后母亲伸手数落；保留真实家庭生活感与冲突氛围。",
+      "editor_speed": "1.0x",
+      "generation_mode": "I2V_文生干净首帧",
+      "handoff_frame_status": null,
+      "shot_size": "中景",
+      "camera_angle": "平视",
+      "camera_movement": "固定机位微晃",
+      "cut_trigger": "少年委屈表情定格处硬切下一镜（正文：马拉色菌爬到脸上的微距）",
+      "first_frame_spec": {
+        "source_frame_ref": "hook_frames/h_001.png（原片首帧仅作构图参考；实际首帧为文生干净首帧，已剥离字幕与角标）",
+        "grid_composition": "少年居画面左中、占屏高约70%，母亲居右后景，玄关柜与木门为背景",
+        "subject_pose_and_gaze": "少年身体微侧、抬右手食指点向自己脸颊，视线看向镜头；母亲身后伸手",
+        "edit_operations_to_clean_frame": "剥离原片字幕、顶部免责条、底部角标；本段无产品瓶无需换品"
+      },
+      "motion_timeline": [
+        {
+          "t_range": "0.0s-1.5s",
+          "phase": "起手",
+          "physical_action": "少年皱眉撇嘴，抬手指脸动作加重，身体微微后缩",
+          "micro_expression": "委屈加深、眉头拧紧",
+          "hair_or_liquid_physics": "碎发随头部微动自然轻晃"
+        },
+        {
+          "t_range": "1.5s-3.2s",
+          "phase": "峰值",
+          "physical_action": "母亲伸手向前做数落状，少年扭头看向母亲",
+          "micro_expression": "少年嘴角下撇、眼神无辜",
+          "hair_or_liquid_physics": "无液体"
+        },
+        {
+          "t_range": "3.2s-5.0s",
+          "phase": "定格",
+          "physical_action": "少年转回头面向镜头，手指停在脸颊，动作收敛定格",
+          "micro_expression": "委屈惊讶表情定格，自然眨眼",
+          "hair_or_liquid_physics": "无液体"
+        }
+      ],
+      "state_transitions": null,
+      "in_scene_text": null,
+      "audio_and_dialogue": {
+        "audio_mode": "静音纯画面+后期配音",
+        "dialogue_lines": [],
+        "dialogue_text": "我给你买晚了早就和你说了。我头屑多，是因为有马拉色菌，非要等我长到脸上了才想起来给我买！",
+        "speaker_id": "画外音（母亲）",
+        "voice_style": "急促、带责备语气，交剪辑后期配音对齐画面",
+        "voiceover_for_editor": "我给你买晚了早就和你说了。我头屑多，是因为有马拉色菌，非要等我长到脸上了才想起来给我买！（配音交剪辑后期对齐画面，AI画面不出现口型台词与字幕）"
+      },
+      "negative_prompt_terms": [
+        "字幕条", "屏幕叠加字幕", "文字乱码", "底部角标", "顶部免责文字",
+        "磨皮美颜", "塑料假脸", "网红精修", "变形跳帧", "多余手指"
+      ]
+    }
+  ],
+  "editor_handoff": {
+    "hook_to_body_splice_rule": "5s 成片末尾少年委屈定格处硬切正文「马拉色菌爬到脸上」微距镜头；成片按 1.0x 使用，无变速。",
+    "voiceover_summary": "画外音（母亲）急促责备语气：「我给你买晚了早就和你说了。我头屑多，是因为有马拉色菌，非要等我长到脸上了才想起来给我买！」约9s口播，压在5s画面上按需裁剪对齐；配音交剪辑后期，AI画面无口型台词。",
+    "subtitle_and_overlay_plan": [
+      {
+        "t_range": "00:00.0-00:09.0",
+        "subtitle_text": "我给你买晚了早就和你说了 / 我头屑多是因为有马拉色菌 / 非要等我长到脸上了才想起来给我买",
+        "highlight_words": ["马拉色菌", "长到脸上"],
+        "合规花字替换": "合规文案交剪辑把控，不出现医疗化夸张词",
+        "overlay_assets": "顶部免责条（非医疗/使用效果因人而异）+ 底部本品角标，均由剪辑后期叠加；本钩子段无产品瓶出镜"
+      }
+    ]
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "project_id": "V010",
+    "category": "防脱洗发水（对标：乌斯曼草防脱固根）",
+    "category_tags": ["hair_anti_loss", "hair_herbal"],
+    "channel_key": "live",
+    "platform": "视频号",
+    "hook_type": "恐惧冲突 + 权威科普",
+    "hook_duration_sec": 10,
+    "duration_boundary_basis": "口播「像这种中间没几根了，拖下去只会越来越难看」+「掉了四五年的也是一瓶」完整销售对话单元落点约 9.6s；10.0s 校验为代言人/绿瓶演示切换前。",
+    "aspect_ratio": "9:16",
+    "visual_style_mode": "实拍演示 + 微距特写",
+    "ai_realism_target": "真实头皮毛孔与发丝细节、生活化软光，严禁韩系磨皮与塑料AI精修感",
+    "target_generator": "generic"
+  },
+  "brand_product_anchor": {
+    "product_name": "三个魔发匠防脱洗发水",
+    "competitor_detected_internal_only": "原片为故事树乌斯曼草洗发露（竞品绿瓶）+ 于震代言（公众人物）。本钩子段原片画面为头顶稀疏特写/绿瓶/于震讲解；复刻仅取「头顶稀疏特写」纯视觉钩子，不沿用竞品绿瓶与于震真人脸。",
+    "packaging_visual_dna": "米黄色/奶茶色磨砂圆肩按压瓶，白色宽扁泵头；挤出金黄琥珀色半透明粘稠精华乳液；揉搓产生细密绵实白色泡沫（不要求AI生成瓶身小字）。",
+    "product_forms": {
+      "display_bottle": "本钩子段无产品瓶出镜（纯头顶痛点钩子）；正文陈列用本品瓶按 packaging_visual_dna 还原。",
+      "handheld_prop": "本钩子段无手持产品。"
+    },
+    "spokesperson_name": "田亮（以品牌视觉卡为准；本钩子段不复刻于震，改用素人平替）",
+    "spokesperson_visual_dna": "[待补:我方代言人外貌穿搭]",
+    "spokesperson_ai_allowed": false,
+    "spokesperson_ai_note": "原片首帧主人物为竞品代言人于震（公众人物），copyright_risk_flag=true；本钩子段只取头顶特写、不含人脸，规避明星脸；若后续镜头需代言人，走 replace_with_lookalike_and_editor_cut。",
+    "core_selling_points_visual": [
+      "头顶发缝稀疏痛点的真实特写",
+      "金黄精华流动性与拉丝粘稠感",
+      "洗后发根蓬松、发量视觉丰盈"
+    ],
+    "compliance_redlines": [
+      "禁止出现医疗白大褂/医院招牌",
+      "禁止恐怖密集毛囊、流脓溃烂头皮或肩颈以下裸露画面",
+      "禁止在AI画面内直接生成「生发/根治/第一/100%」等文字",
+      "视频号免责声明与产品角标全部剥离到剪辑后期，不进AI提示词"
+    ]
+  },
+  "asset_bindings": {
+    "status": "ready",
+    "product_ref": {
+      "slot": "[REF_PRODUCT]",
+      "status": "bound",
+      "file_path": "30_素材库/品牌资产/10_产品图/三个魔发匠防脱精华洗发乳_正面.png",
+      "fallback_text_anchor": "米黄色磨砂圆肩按压瓶、白色泵头"
+    },
+    "spokesperson_ref": {
+      "slot": "[REF_SPOKESPERSON]",
+      "status": "not_needed",
+      "file_path": null,
+      "fallback_text_anchor": "本钩子段为素人头顶特写，不含代言人"
+    }
+  },
+  "visual_dna": {
+    "camera_and_optics": {
+      "device_feel": "智能手机后置近距离随拍",
+      "focal_length_eq": "85mm 微距特写（等效，手机微距）",
+      "depth_of_field": "浅景深，头顶清晰、背景虚化",
+      "shake_level": "轻微手持呼吸微晃"
+    },
+    "lighting_and_color": {
+      "key_light": "室内自然窗光 + 柔光",
+      "color_temp": "约5000K自然中性光（推断）",
+      "color_contrast": "日常真实影调、低饱和",
+      "skin_and_hair_texture": "可见真实头皮毛孔、轻度油光与发丝细节，禁止磨皮、禁止夸张渲染"
+    },
+    "environment_anchor": {
+      "setting": "普通家庭室内（俯拍头顶）",
+      "surfaces": "浅色墙面与门框边缘",
+      "clutter_props": "无（画面聚焦头顶与手）"
+    },
+    "subjects": [
+      {
+        "subject_id": "sub_01",
+        "role": "头顶特写模特（看不到脸，规避明星脸）",
+        "gender_age": "中年男性（仅头顶与手入镜）",
+        "face_and_expression": "面部不入镜，仅头顶与拨发的手",
+        "hair_and_scalp_dna": "深色头发稀疏、发缝明显偏宽、头皮隐约可见，旋处发量稀少",
+        "wardrobe": "深色上衣领口边缘（画面下方少量）",
+        "held_props": "无（手指拨发）",
+        "copyright_risk_flag": true,
+        "spokesperson_policy": "replace_with_lookalike_and_editor_cut",
+        "copyright_risk_note": "原片该镜关联竞品代言人于震；本复刻只取纯头顶特写、不含人脸，不沿用任何明星脸；后续如需代言人由剪辑接入我方田亮实拍切片或贴片。"
+      }
+    ]
+  },
+  "post_production_strip": {
+    "description": "以下元素原片有，但AI生图/生视频阶段必须100%剥离，全部交剪辑后期添加",
+    "top_disclaimer_bar": "原片顶部「中国稀疏 少掉露皮」黄字条与免责小字——剥离",
+    "bottom_brand_overlay": "原片底部产品信息条、右下角贴片、侧边竖排花字——剥离",
+    "burned_in_subtitles": "原片屏幕花字「试试这个防脱洗发水」「一瓶 也是一瓶」——全部剥离",
+    "pip_windows": "原片画中画于震讲解小窗——剥离，本钩子段不出现"
+  },
+  "shots": [
+    {
+      "shot_id": "S01",
+      "orig_time_range": "00:00.0-00:07.5",
+      "orig_duration_sec": 7.5,
+      "ai_gen_duration_sec": 5,
+      "editor_use_range": "00:00.0-00:05.0",
+      "editor_media_path": "50_生成视频/V010钩子成片.mp4",
+      "editor_visual_note": "中年男性头顶发缝稀疏特写，手指拨开头发展示稀疏区域；真实头皮与发丝质感，痛点直观。",
+      "editor_speed": "1.0x",
+      "generation_mode": "I2V_文生干净首帧",
+      "handoff_frame_status": null,
+      "shot_size": "微距特写",
+      "camera_angle": "俯拍45度",
+      "camera_movement": "固定机位微晃",
+      "cut_trigger": "手指停下、发缝敞开定格处硬切下一镜（正文：于震风格权威讲解，素人平替）",
+      "first_frame_spec": {
+        "source_frame_ref": "hook_frames/h_001.png（原片首帧为头顶+黄字条，仅作构图参考；实际首帧为文生干净首帧，已剥离所有花字）",
+        "grid_composition": "头顶居画面中心占屏高约75%，发缝偏左，手指自右下伸入，背景虚化",
+        "subject_pose_and_gaze": "俯拍头顶，右手食指与中指自右下伸入拨开发缝；面部不入镜",
+        "edit_operations_to_clean_frame": "剥离原片顶部黄字条、侧边竖排花字、底部信息条；不复刻竞品绿瓶与于震脸"
+      },
+      "motion_timeline": [
+        {
+          "t_range": "0.0s-1.5s",
+          "phase": "起手",
+          "physical_action": "手指缓慢拨开头发，露出更多发缝",
+          "micro_expression": "面部不入镜",
+          "hair_or_liquid_physics": "发丝随手拨开自然分离、头皮轻微牵动"
+        },
+        {
+          "t_range": "1.5s-3.2s",
+          "phase": "峰值",
+          "physical_action": "指尖停顿并轻触另一处稀疏区域",
+          "micro_expression": "面部不入镜",
+          "hair_or_liquid_physics": "发丝自然回落"
+        },
+        {
+          "t_range": "3.2s-5.0s",
+          "phase": "定格",
+          "physical_action": "手停下，发缝保持敞开，轻微自然起伏后定格",
+          "micro_expression": "面部不入镜",
+          "hair_or_liquid_physics": "发丝与头皮极轻微呼吸感微动"
+        }
+      ],
+      "state_transitions": null,
+      "in_scene_text": null,
+      "audio_and_dialogue": {
+        "audio_mode": "静音纯画面+后期配音",
+        "dialogue_lines": [],
+        "dialogue_text": "像这种中间没几根了，拖下去只会越来越难看，你把它带回去。像这种头皮露出来的——一瓶，掉了四五年的也是一瓶。",
+        "speaker_id": "画外音（销售/权威）",
+        "voice_style": "笃定、带紧迫感，交剪辑后期配音对齐画面",
+        "voiceover_for_editor": "像这种中间没几根了，拖下去只会越来越难看，你把它带回去。哎，郑哥，像这种头皮露出来的——一瓶。那掉了四五年的呢？也是一瓶。（配音交剪辑后期对齐画面，AI画面不出现口型台词与字幕）"
+      },
+      "negative_prompt_terms": [
+        "字幕条", "屏幕叠加字幕", "文字乱码", "顶部黄色字条", "底部角标",
+        "竞品绿瓶", "明星脸", "磨皮美颜", "塑料假脸", "变形跳帧", "夸张毛囊特效"
+      ]
+    }
+  ],
+  "editor_handoff": {
+    "hook_to_body_splice_rule": "5s 成片末尾发缝敞开定格处硬切正文权威讲解镜（素人平替于震，或接入我方田亮实拍切片）；成片按 1.0x 使用，无变速。",
+    "voiceover_summary": "画外音（销售/权威）笃定紧迫语气：「像这种中间没几根了，拖下去只会越来越难看…一瓶，掉了四五年的也是一瓶。」约10s口播，压在5s画面上按需裁剪对齐；配音交剪辑后期，AI画面无口型台词。",
+    "subtitle_and_overlay_plan": [
+      {
+        "t_range": "00:00.0-00:10.0",
+        "subtitle_text": "中间稀疏 少掉露皮 / 试试这个防脱洗发水 / 一瓶 也是一瓶",
+        "highlight_words": ["稀疏", "一瓶"],
+        "合规花字替换": "顶部黄字条交剪辑后期叠加；不出现医疗化夸张词；本品名用「三个魔发匠防脱洗发水」",
+        "overlay_assets": "顶部免责条 + 底部本品角标 + 国妆特字信息，均由剪辑后期叠加；本钩子段不含竞品绿瓶与明星脸"
+      }
+    ]
+  }
+}

@@ -53,7 +53,7 @@ agent_created: true
 3. **口播转写** — AudioTranscribe 直接传 mp4，得到带 `[起止时间]` 的逐句文本，作为分段时间轴基准。**不要信榜单的时长字段**（那是播放时长口径，非全长）。
 4. **画面抽帧** — 用 skill 目录下 `scripts/extract_frames.py`，每 2 秒抽一帧，每 30 秒拼一张联系表，按原片时长覆盖到片尾，看画面与口播对齐。
 5. **时间轴分段** — 按口播语义转折 + 画面切换拆段，单段 5–12 秒，定功能标签（钩子/痛点/信任/要点/口碑/CTA）。
-6. **填写脚本三要素** — 逐段写口播原文、画面与剪辑、运镜/节奏。修 ASR 错字但保留原话风格，合规话术原样保留。**写/改脚本（选钩子、定结构、套框架、避卡审、按本品口径改写口播）查 `references/script_playbook.md`**（钉钉「洗发水」资料库沉淀：5 类钩子 / 4 段节奏流 / 6 套框架 / 卡审词速查 / 三个魔发匠防脱改写规则）。
+6. **填写脚本三要素** — 逐段写口播原文、画面与剪辑、运镜/节奏。修 ASR 错字但保留原话风格，合规话术原样保留。专有名词（品牌/成分/人名/数字/促销）按 sop 步骤 6 清单对照事实源核对，ASR 默认可疑，不靠音近字脑补。**写/改脚本（选钩子、定结构、套框架、避卡审、按本品口径改写口播）查 `references/script_playbook.md`**（钉钉「洗发水」资料库沉淀：5 类钩子 / 4 段节奏流 / 6 套框架 / 卡审词速查 / 三个魔发匠防脱改写规则）。
 7. **保存分段事实源** — 按 `assets/SEGMENT_FORMAT.md` 写一条视频的 segment JSON（临时放 `.work/<任务>/`，建议带 `project_id`），跑 `python scripts/save_segment.py <seg.json>` 校验并原子落到对应项目的 `30_拆解脚本/segments.json`。**这一步只写自己一条，不碰周表。**
 8. **重建周表 + 校验** — 跑 `python scripts/rebuild_weekly.py <week>`。脚本持锁汇总该周分段，并调用周表校验逻辑，通过后发布 Excel。
 9. **归档复用** — 索引刷新/原片清理属 `video-library` skill（`register_media.py --rebuild-index` / `prune_media.py`）；本 skill 只同步工作日志与长期记忆。
@@ -72,7 +72,7 @@ agent_created: true
 | E | 时间区间 | `00:00-00:06` 格式，连续不重叠 |
 | F | 时长(秒) | 整数，合计 = 视频全长 |
 | G | 脚本功能 | 钩子/痛点/信任/要点/口碑/CTA 等 |
-| H | 口播/字幕 | 逐段口播原文（修错字） |
+| H | 口播/字幕 | 逐段口播原文（修错字；专有名词对照事实源核对） |
 | I | 画面与剪辑 | 画面内容 + 剪辑提示 |
 | J | 运镜/节奏/节奏 | 运镜与节奏说明（表头照抄截图，含重复"节奏"） |
 
@@ -120,7 +120,7 @@ agent_created: true
 - **入库/归档相关见 `video-library` skill**（本 skill 不含：intake_media / register_media / prune_media / intake_sop）
 - `references/output_format.md` — 10 列格式规范、脚本功能标签体系、样式参数
 - `references/script_playbook.md` — 脚本创作方法论（源自钉钉「洗发水」资料库）：5 类钩子 / 脚本结构节奏流 / 6 套分段框架 / 卡审词速查 / 本品口播样本与改写规则
-- `references/ai_video_prompt.md` — AI 钩子复刻与结构化提示词 SOP 主干（AI 无关双模型解耦、7 维视觉 DNA、首帧去字换品 + 图生视频、通用真实感/风控铁律、V005 实战示范）
+- `references/ai_video_prompt.md` — AI 钩子复刻与结构化提示词 SOP 主干（AI 无关双模型解耦、7 维视觉 DNA、首帧去字换品 + 图生视频、通用真实感/风控铁律、V005 实战示范）。**§4.5 生成前门禁检查：任何生图/生视频前必须先出 hook_spec.json + hook_prompt.md、校验 spec 可导出、首帧按 9:16 目标规格生成并缓存到英文短路径、选定模型、过合规预检，全绿才生成（违反＝白烧积分返工）**
 - `references/category/` — 类目增量覆盖层：各品类崩坏镜头写法、质感词库、合规红线（`README.md` 为标签字典与挂载规则）
 - `references/channel/` — 链路增量覆盖层：直播/小店/CID 的节奏与口播口径（`README.md` 为标签字典）
 - `assets/HOOK_SPEC_FORMAT.md` — AI 无关《钩子复刻结构化协议（HookReplicationSpec v1.0）》、可直接复制给任意分析 AI / 生成 AI 的元提示词、剪辑衔接交付单模板
