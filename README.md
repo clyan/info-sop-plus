@@ -81,8 +81,9 @@ python $LIB/scripts/register_media.py <临时video.mp4> \
 python $LIB/scripts/register_media.py --rebuild-index
 python $LIB/scripts/prune_media.py --days 7
 
-# —— 拆解：消费上面建好的项目目录 ——
+# —— 拆解与钩子提取：消费上面建好的项目目录 ——
 python $BREAKDOWN/scripts/extract_frames.py 30_素材库/V003_.../10_原片/video.mp4 30_素材库/V003_.../20_画面帧/
+python $BREAKDOWN/scripts/extract_frames.py 30_素材库/V005_.../10_原片/video.mp4 30_素材库/V005_.../40_提示词/ --hook 6
 
 # ★ 写好分段 JSON 后（格式见 skills/video-script-breakdown/assets/SEGMENT_FORMAT.md）：
 python $BREAKDOWN/scripts/save_segment.py <seg.json>             # 校验 + 原子保存，只写这一条
@@ -92,7 +93,7 @@ python $BREAKDOWN/scripts/check_weekly.py <周>                   # 只读校验
 
 **核心原则：xlsx 不是事实源。** 追加新视频 = 写它自己的分段 JSON + 重建；修改 = 改那条 JSON + 重建；改排名 = 改 JSON 里的 rank + 重建自动重排。**永远不读整张周表，也不用 sheet-agent 往 xlsx 里写。** 详细 9 步与踩坑见 [`skills/video-script-breakdown/SKILL.md`](skills/video-script-breakdown/SKILL.md) 与 [`references/sop.md`](skills/video-script-breakdown/references/sop.md)；入库细节见 [`skills/video-library/SKILL.md`](skills/video-library/SKILL.md)。
 
-10 列格式、合并规则、标签体系、分段 JSON 字段见 skill 的 [`references/output_format.md`](skills/video-script-breakdown/references/output_format.md) 与 [`assets/SEGMENT_FORMAT.md`](skills/video-script-breakdown/assets/SEGMENT_FORMAT.md)。
+10 列格式、合并规则、标签体系、分段 JSON 字段、AI 钩子复刻协议见 skill 的 [`references/output_format.md`](skills/video-script-breakdown/references/output_format.md)、[`assets/SEGMENT_FORMAT.md`](skills/video-script-breakdown/assets/SEGMENT_FORMAT.md)、[`references/ai_video_prompt.md`](skills/video-script-breakdown/references/ai_video_prompt.md) 与 [`assets/HOOK_SPEC_FORMAT.md`](skills/video-script-breakdown/assets/HOOK_SPEC_FORMAT.md)。
 
 ## 产出约定（摘要，细节看 skill）
 

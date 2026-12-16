@@ -21,7 +21,7 @@
 
 ## 步骤 3 · 口播转写
 
-- 用 AudioTranscribe 工具，`filePath` 直接传 mp4 绝对路径。支持 mp4/m3u8 等，最长 5 小时/1GB。
+- 用带时间戳语音转写工具（如当前环境的 AudioTranscribe 或等效 ASR）直接传入 mp4，得到带 `[起止时间]` 的逐句文本，作为分段时间轴基准。**不要用表格或榜单的播放时长**。
 - 返回逐句文本，格式 `[0:0.000,0:2.600,0] 文本` —— 第一段是起始秒，第二段是结束秒，第三段是说话人编号。
 - **关键**：这些时间戳是分段唯一可靠基准。榜单的 `时长(s)` 是播放时长口径（用户平均看多久），远小于视频全长，绝不能用来排时间轴。本次案例榜单 28.46s、实际 91.74s。
 
@@ -37,7 +37,8 @@ python <skill目录>/scripts/extract_frames.py <视频路径> <输出目录>
 - 脚本自动定位 ffmpeg：环境变量 `FFMPEG_PATH` → PATH 中的 ffmpeg → `imageio-ffmpeg` 自带二进制。
 - 系统无 ffmpeg 时：`pip install imageio-ffmpeg`（Win/Mac/Linux 通用，比 brew 快）。
 - 每 2 秒抽 1 帧，按 5×3 拼成联系表，分 0/30/60s 三段输出 `sheet_0.png` 等。竖版 1080×1920 素材缩放到 216×384。
-- 用 ViewImage 逐张看，把画面内容与口播时间点对齐。
+- **若需复刻钩子生成 AI 视频提示词**：加 `--hook <秒数>`（默认 `fps=4`）额外导出 `hook_firstframe.png`、`hook_grid.png` 与 `hook_frames/h_*.png`，并直接按 `references/ai_video_prompt.md` 与 `assets/HOOK_SPEC_FORMAT.md` 执行（不适用表格推断画面）。
+- 用多模态读图能力逐张看联系表，把真实画面内容与口播时间点对齐。
 
 ## 步骤 5 · 时间轴分段
 

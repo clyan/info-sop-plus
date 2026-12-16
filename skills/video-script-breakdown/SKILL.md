@@ -19,7 +19,7 @@ agent_created: true
 - **入库类需求**（"归档收件箱""整理下载的视频""素材登记/刷新索引/清理原片"）→ 走 `video-library` skill，本 skill 只负责入库之后的拆解
 - 需要把视频口播转成带时间戳的文字，再按时间段拆功能标签
 - 产出物是 Excel 脚本表，不是剪辑成片
-- 用户要「跟原视频一模一样的 AI 提示词 / 按某段画面写生成提示词 / 复刻某段真实画面」——走 `references/ai_video_prompt.md`（读原视频抽帧看真实画面，不是照表格推断画面）
+- 用户要「复刻原视频钩子 / 生成跟原视频长得差不多的结构化 AI 视频提示词 / 给任意视频生成模型出钩子并给剪辑出衔接脚本」——走 `references/ai_video_prompt.md` 与 `assets/HOOK_SPEC_FORMAT.md`（AI 无关双模型解耦协议：先拆 `hook_spec.json` + 剪辑交付单，再编译结构化分栏与通用 I2V/T2V 提示词；必读原片高频抽帧，绝不用表格推断画面）
 
 不适用： merely 转写音频为纯文字（用 AudioTranscribe 即可）、分析视频数据指标、剪辑视频本身。
 
@@ -97,8 +97,8 @@ agent_created: true
     ├── 10_原片/video.mp4              # 原片（可按需清理）
     ├── 20_画面帧/sheet_*.png          # 抽帧联系表（小，永久保留）
     ├── 30_拆解脚本/segments.json      # ★事实源
-    ├── 40_提示词/*.md                 # 钩子提示词 / AI视频提示词
-    └── 50_生成视频/*.mp4              # 豆包成片
+    ├── 40_提示词/                      # hook_spec.json + hook_prompt.md + 首帧参考图（通用结构化提示词 + 剪辑衔接单）
+    └── 50_生成视频/*.mp4              # AI 生成钩子成片
 ```
 
 > 入库（登记/查重/编号/建目录）、索引维护、原片清理都由 **`video-library` skill** 负责。本 skill 只消费已就绪的项目目录。需要"归档收件箱/登记素材/刷新索引/清理原片"时切到 `video-library`。
@@ -113,13 +113,14 @@ agent_created: true
 - **入库/归档相关见 `video-library` skill**（本 skill 不含：intake_media / register_media / prune_media / intake_sop）
 - `references/output_format.md` — 10 列格式规范、脚本功能标签体系、样式参数
 - `references/script_playbook.md` — 脚本创作方法论（源自钉钉「洗发水」资料库）：5 类钩子 / 脚本结构节奏流 / 6 套分段框架 / 卡审词速查 / 本品口播样本与改写规则
-- `references/ai_video_prompt.md` — 把原视频真实画面翻译成 AI 视频生成提示词：4 步流程（定位原片→抽帧→逐秒拆解→三段式提示词）/ 视频5前8秒完整案例 / 表格画面≠真实画面的判断铁律
+- `references/ai_video_prompt.md` — AI 钩子复刻与结构化提示词 SOP（AI 无关双模型解耦、7 维视觉 DNA、首帧去字换品 + 通用 I2V/T2V、多生成器适配表、视频号防脱避坑与 V005 实战示范）
+- `assets/HOOK_SPEC_FORMAT.md` — AI 无关《钩子复刻结构化协议（HookReplicationSpec v1.0）》、可直接复制给任意分析 AI / 生成 AI 的两段元提示词、剪辑衔接交付单模板
 - `assets/SEGMENT_FORMAT.md` — 分段 JSON 字段定义（唯一事实源的格式）
 - `assets/spec_template.mjs` — 旧版单视频建表 spec 模板（重建周表已由 `rebuild_weekly.py` 接管，仅供改样式参考）
 - `scripts/save_segment.py` — 校验并原子保存单条视频分段
 - `scripts/rebuild_weekly.py` — 从全部分段重建周表 xlsx（带锁、接管 EBUSY）
 - `scripts/check_weekly.py` — 只读校验，直解 XML 输出简短摘要
-- `scripts/extract_frames.py` — 关键帧联系表抽取脚本（跨平台，自动定位 ffmpeg）
+- `scripts/extract_frames.py` — 关键帧联系表抽取脚本（默认全片 `fps=1/2`；加 `--hook <秒>` 进入钩子高频 `fps=4` 抽帧并产出首帧图，跨平台自动定位 ffmpeg）
 
 ## 跨平台约定（Windows / macOS / Linux）
 

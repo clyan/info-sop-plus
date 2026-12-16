@@ -47,7 +47,7 @@
 | 目录结构、环境、命令、常见问题、Git | `README.md` |
 | 选品排名：指标权重、铁律细节、数据列映射 | `skills/video-selection-ranking/SKILL.md` 及其 `references/` |
 | 素材入库/归档：收件箱扫描、查重、编号建目录、索引、原片清理 | `skills/video-library/SKILL.md` 及其 `references/intake_sop.md` |
-| 脚本拆解：9 步流程、10 列格式、标签体系、分段 JSON 格式 | `skills/video-script-breakdown/SKILL.md` 及其 `references/`、`assets/` |
+| 脚本拆解与钩子复刻：9 步流程、10 列格式、分段 JSON、AI 无关钩子复刻协议与结构化提示词 | `skills/video-script-breakdown/SKILL.md` 及其 `references/`、`assets/` |
 | 目录结构 / 稳定ID规则 / 三条SOP落位 | `00_说明/目录结构说明.md` |
 | 素材库一览 | `30_素材库/INDEX.md` |
 | 全局导航 | `INDEX.md` |
