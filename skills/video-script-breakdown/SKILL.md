@@ -16,7 +16,7 @@ agent_created: true
 
 - 用户给出视频链接/视频文件，要求"拆解脚本/拉片/拆成分镜/按截图格式出脚本 excel"
 - 用户要求拆解排行榜/榜单里的某条视频
-- **用户说"下载了视频放收件箱了 / 归档一下 / 整理下载的视频"**——走 `references/intake_sop.md`（扫描收件箱→只问缺失字段→自动编号建目录→接着拆解），不要让用户体验命令、建目录、定编号
+- **入库类需求**（"归档收件箱""整理下载的视频""素材登记/刷新索引/清理原片"）→ 走 `video-library` skill，本 skill 只负责入库之后的拆解
 - 需要把视频口播转成带时间戳的文字，再按时间段拆功能标签
 - 产出物是 Excel 脚本表，不是剪辑成片
 - 用户要「跟原视频一模一样的 AI 提示词 / 按某段画面写生成提示词 / 复刻某段真实画面」——走 `references/ai_video_prompt.md`（读原视频抽帧看真实画面，不是照表格推断画面）
@@ -44,17 +44,15 @@ agent_created: true
 
 按顺序执行，每一步的细节与踩坑见 `references/sop.md`。
 
-1. **视频入库** — 两条入口，按来源选：
-   - **榜单视频（SOP1）**：选品定位 → 下载 CDN mp4 → `scripts/register_media.py` 登记到 `30_素材库/V<NNN>_.../`。
-   - **用户自己下载的视频（SOP2）**：用户丢进收件箱 → 走 `references/intake_sop.md`：`intake_media.py scan` → 只问缺失字段 → `intake_media.py commit` → 自动建 `C<NNN>` 项目。**不让用户建目录/定编号/敲命令。**
-2. **拉片下载 + 登记** — （榜单线）下载 CDN mp4，用 `scripts/register_media.py` 归档到 `30_素材库/V<NNN>_<商品>_<链路>/10_原片/`，抽帧进 `20_画面帧/`，写 `meta.json`。签名链接有时效，立即下载。详见下方「素材管理」。
+1. **视频入库** — **由 `video-library` skill 负责**（选品定位→下载→归档登记→编号建目录→写 meta/项目卡）。本 skill 从"素材库里已有一个规范项目"开始。用户说"归档收件箱/整理下载的视频"时直接切到 `video-library`，不要让用户体验命令、建目录、定编号。
+2. **确认项目就绪** — 入库后项目已具备 `30_素材库/<V|C><NNN>_.../10_原片/` 的原片与 `meta.json`。若刚从榜单下载，签名链接有时效，立即落盘并登记。素材库结构/编号/查重规则见 `video-library` 的 SKILL.md。
 3. **口播转写** — AudioTranscribe 直接传 mp4，得到带 `[起止时间]` 的逐句文本，作为分段时间轴基准。**不要信榜单的时长字段**（那是播放时长口径，非全长）。
 4. **画面抽帧** — 用 skill 目录下 `scripts/extract_frames.py`（跨平台，不在项目根）每 2 秒抽帧拼 3 张联系表（0-30/30-60/60-90s），看画面与口播对齐。
 5. **时间轴分段** — 按口播语义转折 + 画面切换拆段，单段 5–12 秒，定功能标签（钩子/痛点/信任/要点/口碑/CTA）。
 6. **填写脚本三要素** — 逐段写口播原文、画面与剪辑、运镜/节奏。修 ASR 错字但保留原话风格，合规话术原样保留。**写/改脚本（选钩子、定结构、套框架、避卡审、按本品口径改写口播）查 `references/script_playbook.md`**（钉钉「洗发水」资料库沉淀：5 类钩子 / 4 段节奏流 / 6 套框架 / 卡审词速查 / 三个魔发匠防脱改写规则）。
 7. **保存分段事实源** — 按 `assets/SEGMENT_FORMAT.md` 写一条视频的 segment JSON（临时放 `.work/<任务>/`，建议带 `project_id`），跑 `python scripts/save_segment.py <seg.json>` 校验并原子落到对应项目的 `30_拆解脚本/segments.json`。**这一步只写自己一条，不碰周表。**
 8. **重建周表 + 校验** — 跑 `python scripts/rebuild_weekly.py <week>` 从全部分段重建 xlsx；再跑 `python scripts/check_weekly.py <week>` 只读核对（表头/序号/视频序号/合并区/超链接/时长）。多个会话并发时文件锁会自动串行化。
-9. **归档复用** — 刷新 `30_素材库/INDEX.md`（`register_media.py --rebuild-index`）；同步工作日志与长期记忆。
+9. **归档复用** — 索引刷新/原片清理属 `video-library` skill（`register_media.py --rebuild-index` / `prune_media.py`）；本 skill 只同步工作日志与长期记忆。
 
 ## Output Format（10 列，首列视频序号为 2026-12-16 新增）
 
@@ -103,22 +101,16 @@ agent_created: true
     └── 50_生成视频/*.mp4              # 豆包成片
 ```
 
-**登记**（下载后立刻做，别等拆完）：
-```bash
-python <skill目录>/scripts/register_media.py <视频路径> \
-  --account "<视频号>" --product "<商品名>" --chain 直播 \
-  --rank 1 --score 94.1 --url "<视频链接>" --move
-# 自动按 --project-id → url_hash 反查 → 新建编号定位项目（有链接=V / 无链接=C）；加 --move 移动而非复制
-```
+> 入库（登记/查重/编号/建目录）、索引维护、原片清理都由 **`video-library` skill** 负责。本 skill 只消费已就绪的项目目录。需要"归档收件箱/登记素材/刷新索引/清理原片"时切到 `video-library`。
 
 **查素材**：看 `30_素材库/INDEX.md`；从大盘链接反查则算去签名 URL 的 MD5 前 8 位（url_hash）在索引里搜。
 
-**膨胀治理**：原片（约 110MB/条）是主要占用，抽帧表约 5MB。脚本交付后原片可删，靠 INDEX 里的视频链接 + 抽帧表 + 脚本即可追溯；需要重看时从榜单重新拉片。清理用 `prune_media.py`（默认 dry-run 只报告不删）——见 `references/sop.md` 步骤 9。
+**膨胀治理**：原片（约 110MB/条）是主要占用，抽帧表约 5MB。脚本交付后原片可删，靠 INDEX 里的视频链接 + 抽帧表 + 脚本即可追溯——清理走 `video-library` 的 `prune_media.py`。
 
 ## Resources
 
-- `references/intake_sop.md` — **收件箱导入 SOP**：用户下载视频后，扫描→只问缺失字段→自动编号建目录→接着拆解（触发话术与交互规则）
 - `references/sop.md` — 9 步详细 SOP、命令、踩坑与判断口径
+- **入库/归档相关见 `video-library` skill**（本 skill 不含：intake_media / register_media / prune_media / intake_sop）
 - `references/output_format.md` — 10 列格式规范、脚本功能标签体系、样式参数
 - `references/script_playbook.md` — 脚本创作方法论（源自钉钉「洗发水」资料库）：5 类钩子 / 脚本结构节奏流 / 6 套分段框架 / 卡审词速查 / 本品口播样本与改写规则
 - `references/ai_video_prompt.md` — 把原视频真实画面翻译成 AI 视频生成提示词：4 步流程（定位原片→抽帧→逐秒拆解→三段式提示词）/ 视频5前8秒完整案例 / 表格画面≠真实画面的判断铁律
@@ -128,9 +120,6 @@ python <skill目录>/scripts/register_media.py <视频路径> \
 - `scripts/rebuild_weekly.py` — 从全部分段重建周表 xlsx（带锁、接管 EBUSY）
 - `scripts/check_weekly.py` — 只读校验，直解 XML 输出简短摘要
 - `scripts/extract_frames.py` — 关键帧联系表抽取脚本（跨平台，自动定位 ffmpeg）
-- `scripts/intake_media.py` — **收件箱导入**：`scan` 扫描+查重+生成待补清单 / `commit` 自动编号建目录归档+刷新索引
-- `scripts/register_media.py` — 素材登记脚本：规范目录名 + meta.json + 自动维护 INDEX.md
-- `scripts/prune_media.py` — 原片清理脚本（默认 dry-run，保留 meta/抽帧表/脚本）
 
 ## 跨平台约定（Windows / macOS / Linux）
 

@@ -32,7 +32,7 @@ workspace/
 │       └── 40_提示词/ 50_生成视频/
 ├── 40_周复盘/<周>/          # SOP3 分析产物（含周复盘模板）
 ├── 50_交付/<周>/            # 给剪辑的脚本（由分段编译，勿手改）
-└── skills/                  # 两个工作流 skill
+└── skills/                  # 三个工作流 skill：选品出榜 / 素材入库 / 拉片拆解
 ```
 
 `.work/`（临时产物，随时可清）、`.workbuddy/memory/`（工作记忆）。`.gitignore`：`*.mp4`、`.work/`、`*.ref/`、`__pycache__/`。完整设计见 `00_说明/目录结构说明.md`。
@@ -62,35 +62,35 @@ python skills/video-selection-ranking/scripts/build_ranking.py <源表.xlsx> 洗
 
 榜单视频 → 下载登记 → 口播转写 → 抽帧 → 分段 → **写分段 JSON** → **重建周表** → **校验**。
 
-**自己下载的视频**不用手动建目录/定编号：丢进 `30_素材库/_收件箱/`（或 `10_输入/待归档视频/`），说"归档收件箱"，AI 只问你缺的信息，然后自动入库。脚本入口（AI 用，用户不碰）：
+**入库/归档由 `video-library` skill 负责**，拆解由 `video-script-breakdown` 负责。脚本入口（AI 用，用户不碰）：
 
 ```bash
-SKILL=skills/video-script-breakdown
+LIB=skills/video-library
+BREAKDOWN=skills/video-script-breakdown
 
-python $SKILL/scripts/intake_media.py scan     # 扫收件箱→查重→生成待补清单 .work/intake/pending.json
+# —— 入库：自己下载的视频丢收件箱，说"归档收件箱"，AI 只问缺的信息 ——
+python $LIB/scripts/intake_media.py scan     # 扫收件箱→查重→生成待补清单 .work/intake/pending.json
 # AI 把用户补的字段填进 pending.json 的 answers
-python $SKILL/scripts/intake_media.py commit   # 自动编号(V/C)+建目录+归档+刷新索引
+python $LIB/scripts/intake_media.py commit   # 自动编号(V/C)+建目录+归档+刷新索引
 
-# 下载到临时目录后登记到项目（V=大盘链接 / C=自下载；url_hash 反查）
-python $SKILL/scripts/register_media.py <临时video.mp4> \
+# 榜单素材登记（V=大盘链接 / C=自下载；url_hash 反查）
+python $LIB/scripts/register_media.py <临时video.mp4> \
   --account "<视频号>" --product "<商品名>" --chain 直播 --rank 3 --score 91.6 --url "<视频链接>" --move
 
-# 抽帧到项目
-python $SKILL/scripts/extract_frames.py 30_素材库/V003_.../10_原片/video.mp4 30_素材库/V003_.../20_画面帧/
+# 索引刷新 + 原片治理（默认 dry-run；真删须 --apply 且经用户确认）
+python $LIB/scripts/register_media.py --rebuild-index
+python $LIB/scripts/prune_media.py --days 7
 
-# ★ 写好分段 JSON 后（格式见 assets/SEGMENT_FORMAT.md）：
-python $SKILL/scripts/save_segment.py <seg.json>             # 校验 + 原子保存，只写这一条
-python $SKILL/scripts/rebuild_weekly.py <周>                 # 从全部分段重建周表（带锁）
-python $SKILL/scripts/check_weekly.py <周>                   # 只读校验，直解 XML，输出简短摘要
+# —— 拆解：消费上面建好的项目目录 ——
+python $BREAKDOWN/scripts/extract_frames.py 30_素材库/V003_.../10_原片/video.mp4 30_素材库/V003_.../20_画面帧/
 
-# 脚本交付后回填脚本路径并刷新索引
-python $SKILL/scripts/register_media.py --rebuild-index
-
-# 原片膨胀治理（默认 dry-run 只报告；真删须加 --apply，需用户确认）
-python $SKILL/scripts/prune_media.py --days 7
+# ★ 写好分段 JSON 后（格式见 skills/video-script-breakdown/assets/SEGMENT_FORMAT.md）：
+python $BREAKDOWN/scripts/save_segment.py <seg.json>             # 校验 + 原子保存，只写这一条
+python $BREAKDOWN/scripts/rebuild_weekly.py <周>                 # 从全部分段重建周表（带锁）
+python $BREAKDOWN/scripts/check_weekly.py <周>                   # 只读校验，直解 XML，输出简短摘要
 ```
 
-**核心原则：xlsx 不是事实源。** 追加新视频 = 写它自己的分段 JSON + 重建；修改 = 改那条 JSON + 重建；改排名 = 改 JSON 里的 rank + 重建自动重排。**永远不读整张周表，也不用 sheet-agent 往 xlsx 里写。** 详细 9 步与踩坑见 [`skills/video-script-breakdown/SKILL.md`](skills/video-script-breakdown/SKILL.md) 与 [`references/sop.md`](skills/video-script-breakdown/references/sop.md)。
+**核心原则：xlsx 不是事实源。** 追加新视频 = 写它自己的分段 JSON + 重建；修改 = 改那条 JSON + 重建；改排名 = 改 JSON 里的 rank + 重建自动重排。**永远不读整张周表，也不用 sheet-agent 往 xlsx 里写。** 详细 9 步与踩坑见 [`skills/video-script-breakdown/SKILL.md`](skills/video-script-breakdown/SKILL.md) 与 [`references/sop.md`](skills/video-script-breakdown/references/sop.md)；入库细节见 [`skills/video-library/SKILL.md`](skills/video-library/SKILL.md)。
 
 10 列格式、合并规则、标签体系、分段 JSON 字段见 skill 的 [`references/output_format.md`](skills/video-script-breakdown/references/output_format.md) 与 [`assets/SEGMENT_FORMAT.md`](skills/video-script-breakdown/assets/SEGMENT_FORMAT.md)。
 

@@ -1,0 +1,25 @@
+{
+  "project_id": "C001",
+  "date": "2026-12-16",
+  "source_sop": "SOP2_第三方本地",
+  "chain": "小店",
+  "rank": "",
+  "score": "",
+  "account": "腾讯妙思",
+  "product": "米菲娜染发霜自然黑",
+  "url": "",
+  "url_clean": "",
+  "url_hash": "",
+  "content_hash": "75e43784702b494965d1ef80f9329040",
+  "imported_from": "ads_svp_video__0bc3nmacyaaaa4ahmjq36rvru2yefrvqalca.f32.mp4",
+  "video": "10_原片/video.mp4",
+  "frames": [],
+  "stage": {
+    "原片": true,
+    "画面帧": false,
+    "拆解脚本": false,
+    "提示词": false,
+    "生成视频": false
+  },
+  "registered_at": "2026-12-16 22:10:43"
+}

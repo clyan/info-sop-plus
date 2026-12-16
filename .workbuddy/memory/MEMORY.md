@@ -12,8 +12,14 @@
 - 合规口径：雄性激素人群不切，**可直接说"防脱"**；**结尾导流话术不变**。
 
 ## 目录约定（用户明确，2026-12-15）
-- **所有工作流统一做成 skill 格式，放 `~/Desktop/workspace/skills/`**，不放 `.workbuddy/skills/`（跨平台通用诉求）；不再用散装目录或 Excel 表承载工作流。
-- 现有两个 skill：`skills/video-script-breakdown/`（视频脚本拆解）、`skills/video-selection-ranking/`（视频选品排名）。
+- **所有工作流统一做成 skill 格式，放 `~/Desktop/workspace/skills/`**（本机实际 `D:/workspace/skills/`），不放 `.workbuddy/skills/` 存内容（跨平台通用诉求）；`.workbuddy/skills/` 里只放指向源目录的 Junction（用户级安装，让技能出现在列表）。不再用散装目录或 Excel 表承载工作流。
+- **【skill 拆分 2026-12-16】现在三个 skill（原两个）**：
+  - `skills/video-selection-ranking/`：选品出榜。
+  - `skills/video-library/`：素材入库/归档/编号/索引/清理。含 `intake_media.py` / `register_media.py` / `prune_media.py` / `segment_lib.py`(副本) + `references/intake_sop.md`。触发："归档收件箱/整理下载的视频/登记素材/刷新索引/清理原片"。
+  - `skills/video-script-breakdown/`：拉片拆解出脚本 + AI 提示词。含 `save_segment/rebuild_weekly/check_weekly/extract_frames/segment_lib`(副本)。**不再含** intake/register/prune/intake_sop（已迁走）。
+  - 两个 skill 各带一份 `segment_lib.py`（逻辑一致，用 `parents[3]` 推导同一项目根→同一 `30_素材库`/计数器/INDEX），数据不分裂。`intake_media.py` commit 时 `from register_media import rebuild_index`，故这两脚本必须同目录（都在 video-library）。
+  - 用户级 Junction 三个：`~/.workbuddy/skills/<name>` → `D:/workspace/skills/<name>`；技能管理列表已识别三个。若搬迁 skills 目录需重建 Junction。
+- skill 现为三个：`skills/video-script-breakdown/`（拉片拆解）、`skills/video-selection-ranking/`（视频选品排名）、`skills/video-library/`（素材入库/归档/索引/清理，2026-12-16 从拆解拆出）。
 - 新增工作流一律按此结构：`SKILL.md`（frontmatter）+ `references/` + `scripts/` + `assets/`，并用 skill-creator 的 quick_validate 校验。
 - **【架构升级 2026-12-16，取代此前「按周分区」】按视频项目聚合**：核心是「一条视频 = 一个自包含文件夹」，详见 `00_说明/目录结构说明.md`。顶层：10_输入/（大盘数据/自有品牌数据/剪辑台账）、20_榜单/、30_素材库/、40_周复盘/、50_交付/、skills/。旧结构 `产出/`、`media/`、`source/` 已废弃（数据迁至备份 D:/workspace_backup_20261216/）。
   - **脚本一周一个 xlsx**：`50_交付/<周一日期>/视频脚本拆解_<周一日期>.xlsx`，**单 sheet 往下排**（用户 2026-12-15 明确改为此形式，弃用「一视频一 sheet」）：多视频段落连续排、中间不空行；按视频组分别纵向合并，段落序号全局连续；不再每条视频单独一个 xlsx。

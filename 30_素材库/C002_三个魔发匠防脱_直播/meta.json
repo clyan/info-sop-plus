@@ -1,0 +1,25 @@
+{
+  "project_id": "C002",
+  "date": "2026-12-16",
+  "source_sop": "SOP2_第三方本地",
+  "chain": "直播",
+  "rank": "",
+  "score": "",
+  "account": "腾讯妙思",
+  "product": "三个魔发匠防脱洗发水",
+  "url": "",
+  "url_clean": "",
+  "url_hash": "",
+  "content_hash": "eebeff7dc5dc51a3a4f384c498f3390e",
+  "imported_from": "ads_svp_video__0b53g4ahmaaasuamyly43nvrunyeoy3qa5sa.f32.m4a",
+  "video": "10_原片/video.mp4",
+  "frames": [],
+  "stage": {
+    "原片": true,
+    "画面帧": false,
+    "拆解脚本": false,
+    "提示词": false,
+    "生成视频": false
+  },
+  "registered_at": "2026-12-16 22:18:25"
+}

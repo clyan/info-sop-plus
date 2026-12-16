@@ -8,34 +8,13 @@
 - 综合分口径：直播/小店榜 = 完播率 35% + CVR 35% + 快滑率反向 20% + 播放时长 10%；CID 榜剔除 CVR = 完播 54% + 快滑反向 31% + 时长 15%。CTR 不进评分。
 - 记录：视频链接（K 列超链接 URL）、视频号、商品名、综合分。
 
-## 步骤 2 · 视频入库（两条入口）
+## 步骤 2 · 视频入库（→ 由 `video-library` skill 负责）
 
-**入口 A · 用户自己下载的视频（SOP2）/ 用户说"归档收件箱"** → 走 `references/intake_sop.md`，
-用 `intake_media.py scan` + `commit` 两段式：扫描→只问缺失字段→自动分配 C 编号、建目录、写 meta/项目卡、刷新索引。
-用户不碰命令、不建目录、不定编号。收件箱位置：`30_素材库/_收件箱/` 或 `10_输入/待归档视频/`。
+**本步骤已拆分到 `video-library` skill**，SOP 详见其 `SKILL.md` 与 `references/intake_sop.md`。本 skill 从"素材库里已有一个规范项目（`30_素材库/<V|C><NNN>_.../`，含 `10_原片/` + `meta.json`）"开始。
 
-**入口 B · 榜单视频（SOP1）** → 先临时下载，再用 `register_media.py` 归档到 `30_素材库/V<NNN>_<商品>_<链路>/10_原片/`：
-
-```python
-from pathlib import Path
-from datetime import datetime
-from urllib.request import urlretrieve
-
-tmp = Path.cwd() / "media" / "_incoming"
-tmp.mkdir(parents=True, exist_ok=True)
-video = tmp / "video.mp4"
-urlretrieve("<视频URL>", video)   # 或用 curl -L -o "<路径>" "<URL>"
-print(video, video.stat().st_size)
-```
-
-```bash
-python <skill目录>/scripts/register_media.py "<临时视频路径>" \
-  --account "<视频号>" --product "<商品名>" --chain <链路> \
-  --rank <排名> --score <综合分> --url "<视频链接>" --move
-```
-
-- 登记脚本会建/定位项目、写 `meta.json`、重建 `30_素材库/INDEX.md`。**必须传 `--account`**；能传 `--url` 最好（url_hash 用于以后从大盘链接反查）。项目编号按 `--project-id` → url_hash 反查 → 自动新建定位：有大盘链接=`V<NNN>`，自己下载/无链接=`C<NNN>`；编号由计数器在锁内分配，不重复、不复用。
-- CDN 链接带 `dis_k`/`dis_t`/`sha256` 签名，**拿到立即下载**，过期返回 403 或空文件。
+- 用户说"归档收件箱/整理下载的视频/登记素材"→ 切到 `video-library`：扫描→只问缺失字段→自动编号建目录→写 meta/项目卡→刷新索引。用户不碰命令、不建目录、不定编号。
+- 榜单视频（SOP1）：CDN 链接带 `dis_k`/`dis_t`/`sha256` 签名，**拿到立即下载**（过期返回 403 或空文件），再由 `video-library` 的 `register_media.py` 登记。
+- 腾讯妙思 `ads_svp_video__*.f32.m4a` 多为误命名的竖版 MP4（文件头 `ftypisom`），先验文件头、按 MP4 处理。
 - 不要硬编码 `~`、`/Users/`、`C:\` 或盘符——`Path.cwd()` / pathlib 自动适配当前系统。
 - 步骤 4 抽帧后，抽帧表要放进同一个规范目录（把输出目录指到该目录即可）。
 - 下载过渡文件（如 `_incoming/`）属于临时产物，用完即删；其他中间文件（素材 JSON、spec 骨架等）一律放 `.work/<任务名>/`，不要散落在项目文件夹或 `50_交付/` 旁边。
@@ -97,20 +76,12 @@ node "<buildxlsx.mjs 绝对路径>" "<spec.mjs 绝对路径>" "<输出.xlsx 绝�
 - 引擎 exit=0 只证明公式与格式 OK，**内容对错必须回读**。
 - 校验不通过则定向修 spec 重建；不要交付未通过校验的文件。
 
-## 步骤 9 · 归档复用与素材治理
+## 步骤 9 · 归档复用与素材治理（→ 由 `video-library` skill 负责）
 
-- 交付后跑一次 `python <skill目录>/scripts/register_media.py --rebuild-index` 刷新 `30_素材库/INDEX.md`（会自动反映各环节状态）。
+索引刷新与原片清理已拆分到 `video-library`，命令见其 `SKILL.md`（`register_media.py --rebuild-index` / `prune_media.py`）。本 skill 只做工作日志与长期记忆同步。
+
 - 素材追溯靠三样：`INDEX.md`（全局一览）、`meta.json`（单条全字段+链接）、抽帧联系表（画面证据）。**原片可删**——需要重看时凭 meta 里的视频链接从榜单重新拉片。
-- 原片膨胀治理（默认 dry-run，只报告不删）：
-
-```bash
-python <skill目录>/scripts/prune_media.py              # 看哪些能清（≥7天）
-python <skill目录>/scripts/prune_media.py --days 3     # 改阈值
-python <skill目录>/scripts/prune_media.py --all --apply # 确认后真删全部原片
-python <skill目录>/scripts/register_media.py --rebuild-index  # 删后刷新索引体积
-```
-
-- 清理脚本只删含 meta.json 规范目录下的 `video.mp4`，保留 meta/抽帧表/脚本路径；**绝不擅自执行 `--apply`**，须经用户确认。
+- 原片清理默认 dry-run，真删 `--apply` 须经用户确认；脚本只删含 meta.json 规范目录下的 `video.mp4`，保留 meta/抽帧表/脚本路径。
 - spec 留在 `.work/<表名>/`（临时产物目录，可随时清空；需要改表时从 xlsx 反推或从 JSON 重建）。
 - 把本次结论追加到 `.workbuddy/memory/YYYY-MM-DD.md`（append-only）；稳定流程写入 `MEMORY.md`。
 - 下次同格式拆解：只改 spec 的 `videoUrl`/`objectLabel`/`segs` 重建，不必重复拉片（除非换视频）。
