@@ -1,5 +1,6 @@
 media/**/*.mp4
 .work/
+/.workbuddy/
 *.ref/
 __pycache__/
 *.mp4
