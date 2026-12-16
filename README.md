@@ -24,13 +24,13 @@ workspace/
 │   ├── INDEX.md            # 素材库总索引
 │   ├── _收件箱/             # 收件箱：下载的视频丢这里，自动归档
 │   ├── 品牌资产/    # 通用资产：产品图/我方代言人/剪辑贴片/品牌视觉卡（全视频共用）
-│   ├── 项目卡/                 # 按项目编号保存项目卡
-│   ├── V<NNN>_<商品>_<链路>/   # 大盘选品（单条链接专用）
-│   └── C<NNN>_<商品>_<链路>/   # 自下载/第三方（单条视频专用）
-│       ├── meta.json       # 含 url_hash 稳定指纹
-│       ├── 10_原片/ 20_画面帧/
-│       ├── 30_拆解脚本/segments.json   # ★唯一事实源
-│       └── 40_提示词/ 50_生成视频/
+│   └── 视频项目/
+│       └── <V|C><编号>_<商品>_<链路>/
+│           ├── 00_项目卡.md
+│           ├── meta.json       # 含 url_hash 稳定指纹
+│           ├── 10_原片/ 20_画面帧/
+│           ├── 30_拆解脚本/segments.json   # ★唯一事实源
+│           └── 40_提示词/ 50_生成视频/
 ├── 40_周复盘/<周>/          # SOP3 分析产物（含周复盘模板）
 ├── 50_交付/<周>/            # 给剪辑的脚本（由分段编译，勿手改）
 └── skills/                  # 三个工作流 skill：选品出榜 / 素材入库 / 拉片拆解
@@ -83,12 +83,12 @@ python $LIB/scripts/register_media.py --rebuild-index
 python $LIB/scripts/prune_media.py --days 7
 
 # —— 拆解与钩子提取：消费上面建好的项目目录 ——
-python $BREAKDOWN/scripts/extract_frames.py 30_素材库/V003_.../10_原片/video.mp4 30_素材库/V003_.../20_画面帧/
-python $BREAKDOWN/scripts/extract_frames.py 30_素材库/V005_.../10_原片/video.mp4 30_素材库/V005_.../40_提示词/ --hook 6
+python $BREAKDOWN/scripts/extract_frames.py 30_素材库/视频项目/V003_.../10_原片/video.mp4 30_素材库/视频项目/V003_.../20_画面帧/
+python $BREAKDOWN/scripts/extract_frames.py 30_素材库/视频项目/V005_.../10_原片/video.mp4 30_素材库/视频项目/V005_.../40_提示词/ --hook 6
 
 # ★ 写好分段 JSON 后（格式见 skills/video-script-breakdown/assets/SEGMENT_FORMAT.md）：
 python $BREAKDOWN/scripts/save_segment.py <seg.json>             # 校验 + 原子保存，只写这一条
-python $BREAKDOWN/scripts/rebuild_weekly.py <周>                 # 从全部分段重建周表（带锁）
+python $BREAKDOWN/scripts/rebuild_weekly.py <周一日期>            # 按周汇总分段，校验后发布到 50_交付
 python $BREAKDOWN/scripts/check_weekly.py <周>                   # 只读校验，直解 XML，输出简短摘要
 ```
 
@@ -98,7 +98,7 @@ python $BREAKDOWN/scripts/check_weekly.py <周>                   # 只读校验
 
 ## 产出约定（摘要，细节看 skill）
 
-- **按视频项目聚合**：`30_素材库/<V|C><NNN>_<商品>_<链路>/`，`V`=大盘选品、`C`=自下载；编号永久固定、与排名解耦，一条视频的全链路资料住一起。
+- **按视频项目聚合**：`30_素材库/视频项目/<V|C><NNN>_<商品>_<链路>/`，`V`=大盘选品、`C`=自下载；编号永久固定、与排名解耦，一条视频的全链路资料住一起。
 - **一周一个 xlsx**：`视频脚本拆解_<周一日期>.xlsx`，单 sheet「脚本拆解」连续往下排，视频之间不空行。
 - **主表是 AI 基准**，由分段重建，不手改；人工调整复制一份 `_人工精修版.xlsx` 去改。
 

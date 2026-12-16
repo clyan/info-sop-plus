@@ -1,7 +1,7 @@
 """分段事实源的公共工具：路径、原子写、文件锁、校验。跨平台 Windows/macOS/Linux。
 
 目录模型（2026-12-16 升级为「按视频项目聚合」）：
-  一条视频 = 30_素材库/<前缀><NNN>_<商品>_<链路>/ 一个自包含文件夹
+  一条视频 = 30_素材库/视频项目/<前缀><NNN>_<商品>_<链路>/ 一个自包含文件夹
     前缀 V = 大盘选品（SOP1，有大盘链接）；C = 自己下载 / 第三方（SOP2，无大盘链接）
   事实源 = <项目>/30_拆解脚本/segments.json（每视频一份）
   周表   = 50_交付/<week>/视频脚本拆解_<week>.xlsx（由全部分段汇总编译，非事实源）
@@ -31,6 +31,10 @@ def library_dir() -> Path:
     return project_root() / "30_素材库"
 
 
+def video_projects_dir() -> Path:
+    return library_dir() / "视频项目"
+
+
 def deliver_dir(week: str) -> Path:
     return project_root() / "50_交付" / str(week)
 
@@ -41,17 +45,48 @@ def xlsx_path(week: str) -> Path:
 
 def project_dirs() -> list[Path]:
     """所有视频项目目录 V*/ + C*/（按目录名排序）。V=大盘选品，C=自下载/第三方。"""
-    lib = library_dir()
+    lib = video_projects_dir()
     if not lib.exists():
         return []
-    dirs = [p for p in lib.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3}_", p.name)]
+    dirs = [p for p in lib.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3,}_", p.name)]
     return sorted(dirs, key=lambda p: p.name)
 
 
 def project_dir_by_id(project_id: str) -> Path | None:
     """按 <前缀><NNN> 前缀定位项目目录（V 或 C）。"""
-    hits = list(library_dir().glob(f"{project_id}_*"))
-    return hits[0] if hits else None
+    return next((path for path in project_dirs() if path.name.split("_", 1)[0] == project_id), None)
+
+
+def write_project_card(proj: Path, meta: dict) -> None:
+    pid = meta["project_id"]
+    card = proj / "00_项目卡.md"
+    if card.exists():
+        return
+    stage = meta.get("stage", {})
+
+    def check(name):
+        return "x" if stage.get(name) else " "
+
+    lines = [
+        f"# {pid} · {meta.get('product') or meta.get('label', '')} · {meta.get('chain', '')}",
+        "", "## 身份",
+        f"- 项目ID：`{pid}`（永久固定，与排名解耦）",
+        f"- 来源：{meta.get('source_sop') or ('SOP1_大盘选品' if pid.startswith('V') else 'SOP2_第三方本地')}",
+        f"- 视频号：{meta.get('account', '—')}",
+        f"- 商品：{meta.get('product') or meta.get('label', '—')}",
+        f"- 链路 / 排名：{meta.get('chain', '—')} / 第 {meta.get('rank') or '—'} 名",
+        f"- 原始链接：{meta.get('url') or '无（自下载裸视频）'}",
+        f"- content_hash：`{meta.get('content_hash', '')}`",
+        f"- 原文件名：{meta.get('imported_from', '')}",
+        "", "## 阶段进度",
+        f"- [{check('原片')}] 原片 `10_原片/`",
+        f"- [{check('画面帧')}] 画面帧 `20_画面帧/`",
+        f"- [{check('拆解脚本')}] 拆解脚本 `30_拆解脚本/segments.json`",
+        f"- [{check('提示词')}] 提示词 `40_提示词/`",
+        f"- [{check('生成视频')}] 生成视频 `50_生成视频/`",
+        "",
+    ]
+    card.write_text("\n".join(lines), encoding="utf-8")
 
 
 # ---------- 编号分配：持久化计数 + 锁内递增，杜绝并发重复与删后复用 ----------
@@ -68,7 +103,7 @@ def _read_counter() -> dict:
             pass
     counter = {}
     for d in project_dirs():
-        m = re.match(r"^([VC])(\d{3})_", d.name)
+        m = re.match(r"^([VC])(\d{3,})_", d.name)
         if m:
             pre, num = m.group(1), int(m.group(2))
             counter[pre] = max(counter.get(pre, 0), num)
@@ -82,9 +117,7 @@ def next_project_id(prefix: str = "V") -> str:
         counter = _read_counter()
         n = counter.get(prefix, 0) + 1
         # 若该号目录已存在（计数文件与目录不同步），继续往上找空号
-        while (library_dir() / f"{prefix}{n:03d}_").exists() or any(
-            d.name.startswith(f"{prefix}{n:03d}_") for d in project_dirs()
-        ):
+        while project_dir_by_id(f"{prefix}{n:03d}") is not None:
             n += 1
         counter[prefix] = n
         atomic_write_json(library_dir() / ID_COUNTER, counter)
@@ -214,7 +247,7 @@ def load_all_segments(week: str) -> list[dict]:
             continue
         if str(obj.get("week")) != str(week):
             continue
-        obj.setdefault("project_id", d.name[:4])
+        obj.setdefault("project_id", d.name.split("_", 1)[0])
         obj["_dir"] = d
         items.append(obj)
     items.sort(key=lambda o: (CHAIN_ORDER.get(o["chain"], 99), o["rank"]))

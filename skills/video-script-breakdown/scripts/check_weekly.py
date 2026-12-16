@@ -6,15 +6,13 @@
 """
 from __future__ import annotations
 
-import json
-import re
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from segment_lib import HEADER, load_all_segments, segments_dir, xlsx_path  # noqa: E402
+from segment_lib import HEADER, load_all_segments, xlsx_path  # noqa: E402
 
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 T = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t"
@@ -31,8 +29,8 @@ def check_segments(week: str):
     return segs
 
 
-def check_xlsx(week: str):
-    p = xlsx_path(week)
+def check_xlsx(week: str, *, path: Path | None = None, expected_segments: list[dict] | None = None):
+    p = path or xlsx_path(week)
     if not p.exists():
         print(f"XLSX 不存在: {p}")
         sys.exit(1)
@@ -48,7 +46,7 @@ def check_xlsx(week: str):
             for c in row.findall("m:c", NS):
                 v = c.find("m:v", NS)
                 data[c.get("r")] = shared[int(v.text)] if c.get("t") == "s" and v is not None else (v.text if v is not None else "")
-        merges = [m.get("ref") for m in s.find("m:mergeCells", NS)]
+        merges = [m.get("ref") for m in s.findall("m:mergeCells/m:mergeCell", NS)]
         rels = {}
         rp = "xl/worksheets/_rels/sheet1.xml.rels"
         if rp in z.namelist():
@@ -75,14 +73,20 @@ def check_xlsx(week: str):
     exp = []
     for i, a in enumerate(anchors):
         b = anchors[i + 1] - 1 if i + 1 < len(anchors) else last
-        exp += [f"A{a}:A{b}", f"B{a}:B{b}", f"C{a}:C{b}"]
+        if a < b:
+            exp += [f"A{a}:A{b}", f"B{a}:B{b}", f"C{a}:C{b}"]
     if set(merges) != set(exp) or len(merges) != len(exp):
         errs.append(f"合并区不符: 实际{len(merges)}个/期望{len(exp)}个")
-    # 超链接：每个锚点 B 列有链接
+    # 有来源链接的视频保留超链接，本地视频允许留空。
     for a in anchors:
-        if "B" + str(a) not in links:
+        if data.get(f"B{a}") and f"B{a}" not in links:
             errs.append(f"行{a} B列缺超链接")
     total = sum(int(float(data.get("F" + str(r), 0) or 0)) for r in range(2, last + 1))
+    if expected_segments is not None:
+        expected_rows = sum(len(video["segments"]) for video in expected_segments)
+        expected_total = sum(segment["d"] for video in expected_segments for segment in video["segments"])
+        if (len(anchors), last - 1, total) != (len(expected_segments), expected_rows, expected_total):
+            errs.append("视频数、段数或总时长与分段 JSON 不符")
     print(f"XLSX: {p.name}  数据行={last-1}  视频组={len(anchors)}  时长合计={total}s")
     if errs:
         print("校验失败:")

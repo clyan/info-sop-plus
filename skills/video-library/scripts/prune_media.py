@@ -18,14 +18,12 @@
 删后再刷新索引：python register_media.py --rebuild-index
 """
 import sys
-import re
 import json
 import argparse
 from pathlib import Path
 from datetime import datetime
 
-ROOT = Path(__file__).resolve().parents[3]
-LIB = ROOT / "30_素材库"
+from segment_lib import project_dirs, video_projects_dir
 
 
 def parse_args():
@@ -38,15 +36,15 @@ def parse_args():
 
 def main():
     args = parse_args()
-    if not LIB.is_dir():
-        print(f"错误：素材库不存在: {LIB}", file=sys.stderr)
+    if not video_projects_dir().is_dir():
+        print(f"错误：素材库不存在: {video_projects_dir()}", file=sys.stderr)
         sys.exit(2)
 
     today = datetime.now().date()
     targets = []
     total_mb = 0.0
 
-    for d in sorted(p for p in LIB.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3}_", p.name)):
+    for d in project_dirs():
         mp = d / "meta.json"
         if not mp.is_file():
             continue
@@ -70,7 +68,7 @@ def main():
 
         mb = video.stat().st_size / 1024 / 1024
         total_mb += mb
-        targets.append((video, mb, age, d.name, meta.get("project_id", d.name[:4])))
+        targets.append((video, mb, age, d.name, meta.get("project_id", d.name.split("_", 1)[0])))
 
     mode = "实际删除" if args.apply else "DRY-RUN（不删除）"
     print(f"==> {mode}：{len(targets)} 个原片，合计 {total_mb:.1f} MB")

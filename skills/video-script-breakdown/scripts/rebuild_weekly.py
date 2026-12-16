@@ -11,18 +11,20 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from segment_lib import (  # noqa: E402
-    CHAIN_ORDER, HEADER, FileLock, load_all_segments, week_dir, xlsx_path,
-)
+from check_weekly import check_xlsx  # noqa: E402
+from segment_lib import HEADER, FileLock, load_all_segments, xlsx_path  # noqa: E402
 
 
 def find_engine() -> Path:
@@ -34,6 +36,41 @@ def find_engine() -> Path:
     if not hits:
         raise FileNotFoundError("未找到 buildxlsx.mjs，请用环境变量 BUILDXLSX_ENGINE 指定")
     return hits[0]
+
+
+def add_source_links(workbook: Path, groups: list[dict]) -> None:
+    """把来源地址写成 Excel 原生单元格链接。"""
+    links = [(f"B{group['start_row']}", group["url"]) for group in groups if group["url"]]
+    if not links:
+        return
+    main_ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    link_ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    rel_ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+    sheet_name = "xl/worksheets/sheet1.xml"
+    rel_name = "xl/worksheets/_rels/sheet1.xml.rels"
+    output = workbook.with_name("linked.xlsx")
+    with zipfile.ZipFile(workbook) as source:
+        sheet = ET.fromstring(source.read(sheet_name))
+        relationships = (ET.fromstring(source.read(rel_name)) if rel_name in source.namelist()
+                         else ET.Element(f"{{{rel_ns}}}Relationships"))
+        container = ET.Element(f"{{{main_ns}}}hyperlinks")
+        # OOXML 规定 hyperlinks 在 mergeCells 后、页面设置前。
+        following = {"printOptions", "pageMargins", "pageSetup", "headerFooter", "drawing", "extLst"}
+        index = next((i for i, child in enumerate(sheet) if child.tag.split("}")[-1] in following), len(sheet))
+        sheet.insert(index, container)
+        for cell, url in links:
+            link_id = f"sourceLink{cell}"
+            ET.SubElement(container, f"{{{main_ns}}}hyperlink", {"ref": cell, f"{{{link_ns}}}id": link_id})
+            ET.SubElement(relationships, f"{{{rel_ns}}}Relationship", {
+                "Id": link_id, "Type": f"{link_ns}/hyperlink", "Target": url, "TargetMode": "External",
+            })
+        with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as target:
+            for name in source.namelist():
+                if name not in (sheet_name, rel_name):
+                    target.writestr(name, source.read(name))
+            target.writestr(sheet_name, ET.tostring(sheet, encoding="utf-8"))
+            target.writestr(rel_name, ET.tostring(relationships, encoding="utf-8"))
+    os.replace(output, workbook)
 
 
 SPEC = r'''// 由 rebuild_weekly.py 生成，勿手改
@@ -49,7 +86,7 @@ data.groups.forEach((g, gi) => {
   g.rows.forEach((r, i) => {
     rows.push([
       i === 0 ? { v: gi + 1, style: 'grp' } : null,
-      i === 0 ? { v: g.url, link: g.url, style: 'meta' } : null,
+      i === 0 ? { v: g.url, ...(g.url ? { link: g.url } : {}), style: 'meta' } : null,
       i === 0 ? { v: g.label, style: 'meta' } : null,
       { v: r['序号'], style: 'num' },
       { v: r['时间区间'], style: 'td' },
@@ -60,7 +97,9 @@ data.groups.forEach((g, gi) => {
       { v: r['运镜/节奏/节奏'], style: 'td' },
     ]);
   });
-  merges.push(`A${g.start_row}:A${g.end_row}`, `B${g.start_row}:B${g.end_row}`, `C${g.start_row}:C${g.end_row}`);
+  if (g.start_row < g.end_row) {
+    merges.push(`A${g.start_row}:A${g.end_row}`, `B${g.start_row}:B${g.end_row}`, `C${g.start_row}:C${g.end_row}`);
+  }
 });
 export default {
   sheets: [{
@@ -81,18 +120,23 @@ export default {
 
 
 def main():
-    if len(sys.argv) < 2:
-        print("用法: python rebuild_weekly.py <week> [--out <xlsx路径>]")
-        sys.exit(2)
-    week = sys.argv[1]
-    out = None
-    if "--out" in sys.argv:
-        out = Path(sys.argv[sys.argv.index("--out") + 1])
+    parser = argparse.ArgumentParser(description="从分段 JSON 重建并校验指定周的交付 Excel")
+    parser.add_argument("week", help="周一日期，YYYYMMDD 或 YYYY-MM-DD")
+    parser.add_argument("--out", type=Path, help="指定输出路径")
+    args = parser.parse_args()
+    try:
+        pattern = "%Y-%m-%d" if "-" in args.week else "%Y%m%d"
+        monday = datetime.strptime(args.week, pattern).date()
+    except ValueError:
+        parser.error("日期格式应为 YYYYMMDD 或 YYYY-MM-DD")
+    if monday.weekday() != 0:
+        parser.error("请使用要交付那一周的周一日期")
+    week = monday.strftime("%Y%m%d")
 
     with FileLock("rebuild"):
         segs = load_all_segments(week)
         if not segs:
-            print(f"无分段文件：30_素材库/V*/30_拆解脚本/segments.json（week={week}），未生成")
+            print(f"未找到 {week} 周的已拆解视频")
             sys.exit(1)
 
         # 按全量分段生成数据：视频序号/段落序号全局重排
@@ -117,22 +161,28 @@ def main():
             row += n
 
         build_data = {"header": HEADER, "groups": groups}
-        target = (out or xlsx_path(week)).resolve()
+        target = (args.out or xlsx_path(week)).resolve()
         target.parent.mkdir(parents=True, exist_ok=True)
 
         # 临时目录里生成 spec + data，引擎在那里完成 building→rename（避开正式路径占用）
-        with tempfile.TemporaryDirectory(prefix=".rebuild_") as td:
+        with tempfile.TemporaryDirectory(prefix=".rebuild_", dir=target.parent) as td:
             tmpdir = Path(td)
             datafile = "data.json"
             (tmpdir / datafile).write_text(json.dumps(build_data, ensure_ascii=False), encoding="utf-8")
             spec = tmpdir / "spec.mjs"
             spec.write_text(SPEC.replace("__DATA__", datafile), encoding="utf-8")
-            engine = find_engine()
-
-            # 引擎先把文件生成到临时目标，再原子搬到正式路径
             staged = tmpdir / "staged.xlsx"
-            proc = subprocess.run(["node", str(engine), str(spec), str(staged)],
-                                  capture_output=True, text=True)
+            builder = Path(__file__).with_name("weekly_workbook.mjs")
+            if os.environ.get("BUILDXLSX_ENGINE"):
+                proc = None
+            else:
+                proc = subprocess.run(["node", str(builder), str(spec), str(staged)],
+                                      capture_output=True, text=True)
+            if proc is None or proc.returncode == 3:
+                proc = subprocess.run(["node", str(find_engine()), str(spec), str(staged)],
+                                      capture_output=True, text=True)
+            elif proc.returncode == 0:
+                add_source_links(staged, groups)
             # 引擎在 Windows 上最后一步 rename 常报 EBUSY，但 .building-*.xlsx 已完整生成。
             # 接管 building 文件作为产物；只有两者都不存在才算真失败。
             product = staged if staged.exists() else None
@@ -145,13 +195,9 @@ def main():
                 print(proc.stderr[-2000:])
                 sys.exit(1)
 
-            # 原子替换：先移走旧文件（预览器锁随之释放），再 rename 新文件
-            if target.exists():
-                os.remove(target)
-            try:
-                os.replace(product, target)
-            except OSError:
-                shutil.move(str(product), str(target))
+            # 先校验生成文件，再在同一文件系统原子发布。
+            check_xlsx(week, path=product, expected_segments=segs)
+            os.replace(product, target)
 
         total_dur = sum(s.get("duration", 0) for s in segs)
         print(f"重建完成: {target}")

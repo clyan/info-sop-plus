@@ -10,7 +10,7 @@
 
 ## 步骤 2 · 视频入库（→ 由 `video-library` skill 负责）
 
-**本步骤已拆分到 `video-library` skill**，SOP 详见其 `SKILL.md` 与 `references/intake_sop.md`。本 skill 从"素材库里已有一个规范项目（`30_素材库/<V|C><NNN>_.../`，含 `10_原片/` + `meta.json`）"开始。
+**本步骤已拆分到 `video-library` skill**，SOP 详见其 `SKILL.md` 与 `references/intake_sop.md`。本 skill 从"素材库里已有一个规范项目（`30_素材库/视频项目/<V|C><NNN>_.../`，含 `10_原片/` + `meta.json`）"开始。
 
 - 用户说"归档收件箱/整理下载的视频/登记素材"→ 切到 `video-library`：扫描→只问缺失字段→自动编号建目录→写 meta/项目卡→刷新索引。用户不碰命令、不建目录、不定编号。
 - 榜单视频（SOP1）：CDN 链接带 `dis_k`/`dis_t`/`sha256` 签名，**拿到立即下载**（过期返回 403 或空文件），再由 `video-library` 的 `register_media.py` 登记。
@@ -97,7 +97,7 @@ node "<buildxlsx.mjs 绝对路径>" "<spec.mjs 绝对路径>" "<输出.xlsx 绝�
 
 ### 新架构（唯一正确做法）
 
-- **事实源**：每条视频一个独立 JSON，`30_素材库/<V|C><NNN>_<商品>_<链路>/30_拆解脚本/segments.json`；格式见 `assets/SEGMENT_FORMAT.md`。
+- **事实源**：每条视频一个独立 JSON，`30_素材库/视频项目/<V|C><NNN>_<商品>_<链路>/30_拆解脚本/segments.json`；格式见 `assets/SEGMENT_FORMAT.md`。
 - **编译产物**：周表 xlsx 由全部分段脚本重建，随时可弃、可再生（已验证逐格零差异）。
 - **拆解新视频永远不读周表**：只读榜单目标行 + 本视频转写/抽帧。周表再大也不进上下文。
 - **并发安全**：各 agent 写各自的分段文件（文件名含链路+rank，天然隔离），用原子写（`save_segment.py`）；重建由 `rebuild_weekly.py` 加文件锁串行化，每次基于全量分段，杜绝旧快照覆盖。

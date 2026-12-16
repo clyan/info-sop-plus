@@ -4,7 +4,7 @@
   python save_segment.py <segment.json 路径>
 
 segment JSON 结构见 assets/SEGMENT_FORMAT.md。写入前校验，通过后落到
-30_素材库/<project_id>_<商品>_<链路>/30_拆解脚本/segments.json，并提示重建周表。
+30_素材库/视频项目/<project_id>_<商品>_<链路>/30_拆解脚本/segments.json，并提示重建周表。
 
 project_id 定位优先级：
   1. seg.json 里的 project_id（推荐，如 V008）
@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from segment_lib import (  # noqa: E402
-    atomic_write_json, library_dir, project_dir_by_id,
+    atomic_write_json, project_dir_by_id, video_projects_dir, write_project_card,
     next_project_id, validate_segment,
 )
 
@@ -102,7 +102,7 @@ def main():
         pid = next_project_id(prefix)
         chain = obj.get("chain", "直播")
         dname = f"{pid}_{short_name(obj.get('label',''))}_{chain}"
-        proj = library_dir() / dname
+        proj = video_projects_dir() / dname
         for sub in ("10_原片", "20_画面帧", "30_拆解脚本", "40_提示词", "50_生成视频"):
             (proj / sub).mkdir(parents=True, exist_ok=True)
         meta = {
@@ -115,12 +115,18 @@ def main():
         atomic_write_json(proj / "meta.json", meta)
         print(f"新建项目: {proj}")
 
-    pid = pid or proj.name[:4]
+    pid = proj.name.split("_", 1)[0]
     obj["project_id"] = pid
     obj["url_hash"] = uh
     dst = proj / "30_拆解脚本" / "segments.json"
     existed = dst.exists()
     atomic_write_json(dst, obj)
+    meta_path = proj / "meta.json"
+    if meta_path.is_file() and not (proj / "00_项目卡.md").exists():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta.setdefault("project_id", pid)
+        meta.setdefault("stage", {})["拆解脚本"] = True
+        write_project_card(proj, meta)
 
     action = "更新" if existed else "新增"
     print(f"{action}分段: {dst}")

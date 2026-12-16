@@ -67,4 +67,4 @@ columns: { A: 10, B: 30, C: 26, D: 6, E: 14, F: 11, G: 18, H: 58, I: 38, J: 38 }
 
 ## 关于这张表的来源
 
-周表 xlsx 由 `30_素材库/<V|C><NNN>_<商品>_<链路>/30_拆解脚本/segments.json` 经 `rebuild_weekly.py` 汇总重建，**不要直接手改或用 sheet-agent 往里写**。格式字段见 `assets/SEGMENT_FORMAT.md`。
+周表 xlsx 由 `30_素材库/视频项目/<V|C><NNN>_<商品>_<链路>/30_拆解脚本/segments.json` 经 `rebuild_weekly.py` 汇总重建，**不要直接手改或用 sheet-agent 往里写**。格式字段见 `assets/SEGMENT_FORMAT.md`。

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """视频素材登记（跨平台 Windows / macOS / Linux）——按视频项目聚合结构。
 
-把下载的视频归档到 30_素材库/<V编号>_<商品>_<链路>/10_原片/，写项目 meta.json，
+把下载的视频归档到 30_素材库/视频项目/<V编号>_<商品>_<链路>/10_原片/，写项目 meta.json，
 并自动维护 30_素材库/INDEX.md。解决"大盘链接找不到对应素材"的问题。
 
 用法：
@@ -33,7 +33,8 @@ ROOT = Path(__file__).resolve().parents[3]
 LIB = ROOT / "30_素材库"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from segment_lib import next_project_id, file_content_hash  # noqa: E402  统一编号分配（持久化计数+锁）
+from segment_lib import (file_content_hash, next_project_id, project_dir_by_id, project_dirs,
+                         video_projects_dir, write_project_card)  # noqa: E402  统一编号分配（持久化计数+锁）
 
 
 def safe_name(s, maxlen=12):
@@ -69,12 +70,8 @@ def short_name(s: str) -> str:
     return safe_name(s.split("·")[0] if "·" in s else s, 12)
 
 
-def all_projects():
-    return sorted((p for p in LIB.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3,}_", p.name)), key=lambda p: p.name)
-
-
 def find_by_hash(uh, url):
-    for d in all_projects():
+    for d in project_dirs():
         mp = d / META_NAME
         if not mp.exists():
             continue
@@ -89,48 +86,15 @@ def find_by_hash(uh, url):
     return None
 
 
-def write_project_card(proj: Path, meta: dict) -> None:
-    pid = meta["project_id"]
-    card = proj.parent / "项目卡" / f"{pid}.md"
-    if card.exists():
-        return
-    card.parent.mkdir(parents=True, exist_ok=True)
-    stage = meta.get("stage", {})
-
-    def check(name):
-        return "x" if stage.get(name) else " "
-
-    lines = [
-        f"# {pid} · {meta.get('product', '')} · {meta.get('chain', '')}",
-        "", f"[打开项目目录](../{proj.name}/)", "", "## 身份",
-        f"- 项目ID：`{pid}`（永久固定，与排名解耦）",
-        f"- 来源：{meta.get('source_sop') or ('SOP1_大盘选品' if pid.startswith('V') else 'SOP2_第三方本地')}",
-        f"- 视频号：{meta.get('account', '—')}",
-        f"- 商品：{meta.get('product', '—')}",
-        f"- 链路 / 排名：{meta.get('chain', '—')} / 第 {meta.get('rank') or '—'} 名",
-        f"- 原始链接：{meta.get('url') or '无（自下载裸视频）'}",
-        f"- content_hash：`{meta.get('content_hash', '')}`",
-        f"- 原文件名：{meta.get('imported_from', '')}",
-        "", "## 阶段进度",
-        f"- [{check('原片')}] 原片 `10_原片/`",
-        f"- [{check('画面帧')}] 画面帧 `20_画面帧/`",
-        f"- [{check('拆解脚本')}] 拆解脚本 `30_拆解脚本/segments.json`",
-        f"- [{check('提示词')}] 提示词 `40_提示词/`",
-        f"- [{check('生成视频')}] 生成视频 `50_生成视频/`",
-        "",
-    ]
-    card.write_text("\n".join(lines), encoding="utf-8")
-
-
 def rebuild_index():
     rows = []
-    for d in all_projects():
+    for d in project_dirs():
         mp = d / META_NAME
-        if not mp.exists():
+        if not mp.exists() and not (d / "00_项目卡.md").is_file():
             continue
         try:
-            m = json.loads(mp.read_text(encoding="utf-8"))
-        except Exception:
+            m = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
+        except (OSError, json.JSONDecodeError):
             continue
         video = d / "10_原片" / "video.mp4"
         frames = list((d / "20_画面帧").glob("sheet_*.png"))
@@ -161,10 +125,11 @@ def rebuild_index():
     ]
     for r in rows:
         pid = r["pid"]
-        card = Path("项目卡") / f"{pid}.md"
+        relative_dir = video_projects_dir().relative_to(LIB) / r["dir"]
+        card = relative_dir / "00_项目卡.md"
         project_label = f"[{pid}]({card.as_posix()})" if (LIB / card).is_file() else pid
         lines.append(
-            f"| {project_label} | [{r['dir']}]({r['dir']}/) | {r['chain']} | {r['rank']} | {r['score'] or '—'} | "
+            f"| {project_label} | [{r['dir']}]({relative_dir.as_posix()}/) | {r['chain']} | {r['rank']} | {r['score'] or '—'} | "
             f"{r['account']} | {r['product'][:24]} | `{r['uh']}` | {r['orig']} | {r['frames']} | "
             f"{r['script']} | {r['prompt']} | {r['gen']} |"
         )
@@ -210,8 +175,7 @@ def main():
     proj = None
     pid = args.project_id.strip()
     if pid:
-        hits = list(LIB.glob(f"{pid}_*"))
-        proj = hits[0] if hits else None
+        proj = project_dir_by_id(pid)
     if proj is None:
         proj = find_by_hash(uh, args.url)
     if proj is None:
@@ -219,7 +183,7 @@ def main():
         prefix = args.prefix.strip().upper() if args.prefix else ("V" if args.url.lower().startswith("http") else "C")
         pid = next_project_id(prefix)
         dname = f"{pid}_{short_name(args.product or args.account)}_{args.chain}"
-        proj = LIB / dname
+        proj = video_projects_dir() / dname
     for sub in ("10_原片", "20_画面帧", "30_拆解脚本", "40_提示词", "50_生成视频"):
         (proj / sub).mkdir(parents=True, exist_ok=True)
 

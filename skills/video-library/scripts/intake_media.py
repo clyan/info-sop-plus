@@ -25,11 +25,11 @@ from datetime import datetime
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from segment_lib import (  # noqa: E402
-    library_dir, project_root, project_dirs, file_content_hash,
+    project_root, project_dirs, file_content_hash, video_projects_dir, write_project_card,
     atomic_write_json, next_project_id,
 )
 
-from register_media import rebuild_index, write_project_card  # noqa: E402
+from register_media import rebuild_index  # noqa: E402
 
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm", ".flv"}
 DEFAULT_INBOXES = ["30_素材库/_收件箱", "10_输入/待归档视频"]
@@ -75,7 +75,7 @@ def existing_hashes() -> dict[str, str]:
             continue
         h = m.get("content_hash")
         if h:
-            out[h] = m.get("project_id", d.name[:4])
+            out[h] = m.get("project_id", d.name.split("_", 1)[0])
     return out
 
 
@@ -205,7 +205,7 @@ def cmd_commit(args):
             pid = next_project_id(prefix)
             chain = a["chain"]
             dname = f"{pid}_{short_name(a['product'])}_{chain}"
-            proj = library_dir() / dname
+            proj = video_projects_dir() / dname
             for sub in ("10_原片", "20_画面帧", "30_拆解脚本", "40_提示词", "50_生成视频"):
                 (proj / sub).mkdir(parents=True, exist_ok=True)
 
