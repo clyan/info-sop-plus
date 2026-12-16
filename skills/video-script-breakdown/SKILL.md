@@ -19,7 +19,7 @@ agent_created: true
 - **入库类需求**（"归档收件箱""整理下载的视频""素材登记/刷新索引/清理原片"）→ 走 `video-library` skill，本 skill 只负责入库之后的拆解
 - 需要把视频口播转成带时间戳的文字，再按时间段拆功能标签
 - 产出物是 Excel 脚本表，不是剪辑成片
-- 用户要「复刻原视频钩子 / 生成跟原视频长得差不多的结构化 AI 视频提示词 / 给任意视频生成模型出钩子并给剪辑出衔接脚本」——走 `references/ai_video_prompt.md` 与 `assets/HOOK_SPEC_FORMAT.md`（AI 无关双模型解耦协议：先拆 `hook_spec.json` + 剪辑交付单，再编译结构化分栏与通用 I2V/T2V 提示词；必读原片高频抽帧，绝不用表格推断画面）
+- 用户要「复刻原视频钩子 / 生成跟原视频长得差不多的结构化 AI 视频提示词 / 给任意视频生成模型出钩子并给剪辑出衔接脚本」——走 `references/ai_video_prompt.md` 与 `assets/HOOK_SPEC_FORMAT.md`（AI 无关双模型解耦协议：先写 `hook_spec.json`，导出 `钩子剪辑衔接单.xlsx`，再编译结构化分栏与逐镜首帧与图生视频提示词；必读原片高频抽帧，绝不用表格推断画面）
 
 不适用： merely 转写音频为纯文字（用 AudioTranscribe 即可）、分析视频数据指标、剪辑视频本身。
 
@@ -90,14 +90,15 @@ agent_created: true
 30_素材库/
 ├── INDEX.md                          # 总索引：项目ID/视频号/商品/rank/url_hash/各环节状态
 ├── _收件箱/                           # ★用户把下载的视频丢这里（另一个位置：10_输入/待归档视频/）
-├── V005_三个魔发匠防脱_直播/            # V=大盘选品，编号永久固定
-└── C001_xxx_直播/                    # C=自己下载/第三方
-    ├── 00_项目卡.md                   # 关联中枢：从哪来/第几名/到哪步/产物在哪
+├── 品牌资产/                  # ★通用资产：产品图/我方代言人/剪辑贴片/00_品牌视觉卡.md（全视频共用）
+├── 项目卡/                 # 按项目编号保存项目卡
+├── V005_三个魔发匠防脱_直播/            # V=大盘选品，编号永久固定（单条链接专用）
+└── C001_xxx_直播/                    # C=自己下载/第三方（单条视频专用）
     ├── meta.json                      # 完整元数据 + url_hash 稳定指纹
     ├── 10_原片/video.mp4              # 原片（可按需清理）
     ├── 20_画面帧/sheet_*.png          # 抽帧联系表（小，永久保留）
     ├── 30_拆解脚本/segments.json      # ★事实源
-    ├── 40_提示词/                      # hook_spec.json + hook_prompt.md + 首帧参考图（通用结构化提示词 + 剪辑衔接单）
+    ├── 40_提示词/                      # hook_spec.json + hook_prompt.md + 钩子剪辑衔接单.xlsx + 首帧参考图
     └── 50_生成视频/*.mp4              # AI 生成钩子成片
 ```
 
@@ -113,13 +114,14 @@ agent_created: true
 - **入库/归档相关见 `video-library` skill**（本 skill 不含：intake_media / register_media / prune_media / intake_sop）
 - `references/output_format.md` — 10 列格式规范、脚本功能标签体系、样式参数
 - `references/script_playbook.md` — 脚本创作方法论（源自钉钉「洗发水」资料库）：5 类钩子 / 脚本结构节奏流 / 6 套分段框架 / 卡审词速查 / 本品口播样本与改写规则
-- `references/ai_video_prompt.md` — AI 钩子复刻与结构化提示词 SOP（AI 无关双模型解耦、7 维视觉 DNA、首帧去字换品 + 通用 I2V/T2V、多生成器适配表、视频号防脱避坑与 V005 实战示范）
-- `assets/HOOK_SPEC_FORMAT.md` — AI 无关《钩子复刻结构化协议（HookReplicationSpec v1.0）》、可直接复制给任意分析 AI / 生成 AI 的两段元提示词、剪辑衔接交付单模板
+- `references/ai_video_prompt.md` — AI 钩子复刻与结构化提示词 SOP（AI 无关双模型解耦、7 维视觉 DNA、首帧去字换品 + 图生视频、多生成器适配表、视频号防脱避坑与 V005 实战示范）
+- `assets/HOOK_SPEC_FORMAT.md` — AI 无关《钩子复刻结构化协议（HookReplicationSpec v1.0）》、可直接复制给任意分析 AI / 生成 AI 的元提示词、剪辑衔接交付单模板
 - `assets/SEGMENT_FORMAT.md` — 分段 JSON 字段定义（唯一事实源的格式）
 - `assets/spec_template.mjs` — 旧版单视频建表 spec 模板（重建周表已由 `rebuild_weekly.py` 接管，仅供改样式参考）
 - `scripts/save_segment.py` — 校验并原子保存单条视频分段
 - `scripts/rebuild_weekly.py` — 从全部分段重建周表 xlsx（带锁、接管 EBUSY）
 - `scripts/check_weekly.py` — 只读校验，直解 XML 输出简短摘要
+- `scripts/export_hook_handoff.py <hook_spec.json>` — 重建剪辑衔接 Excel，默认输出到 JSON 同目录。需要 Node.js 和 `@oai/artifact-tool`，可用 `CODEX_SPREADSHEET_NODE_MODULES` 指定依赖目录。
 - `scripts/extract_frames.py` — 关键帧联系表抽取脚本（默认全片 `fps=1/2`；加 `--hook <秒>` 进入钩子高频 `fps=4` 抽帧并产出首帧图，跨平台自动定位 ffmpeg）
 
 ## 跨平台约定（Windows / macOS / Linux）

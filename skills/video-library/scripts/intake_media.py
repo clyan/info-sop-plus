@@ -29,6 +29,8 @@ from segment_lib import (  # noqa: E402
     atomic_write_json, next_project_id,
 )
 
+from register_media import rebuild_index, write_project_card  # noqa: E402
+
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm", ".flv"}
 DEFAULT_INBOXES = ["30_素材库/_收件箱", "10_输入/待归档视频"]
 WORK = project_root() / ".work" / "intake"
@@ -164,30 +166,6 @@ def short_name(s: str) -> str:
     return safe_name(s.split("·")[0] if "·" in s else s)
 
 
-def write_project_card(proj: Path, meta: dict) -> None:
-    pid = meta["project_id"]
-    lines = [
-        f"# {pid} · {meta.get('product', '')} · {meta.get('chain', '')}",
-        "", "## 身份",
-        f"- 项目ID：`{pid}`（永久固定，与排名解耦）",
-        f"- 来源：{meta.get('source_sop', 'SOP2_第三方本地')}",
-        f"- 视频号：{meta.get('account', '—')}",
-        f"- 商品：{meta.get('product', '—')}",
-        f"- 链路 / 排名：{meta.get('chain', '—')} / 第 {meta.get('rank') or '—'} 名",
-        f"- 原始链接：{meta.get('url') or '无（自下载裸视频）'}",
-        f"- content_hash：`{meta.get('content_hash', '')}`",
-        f"- 原文件名：{meta.get('imported_from', '')}",
-        "", "## 阶段进度",
-        "- [x] 原片 `10_原片/`",
-        "- [ ] 画面帧 `20_画面帧/`",
-        "- [ ] 拆解脚本 `30_拆解脚本/segments.json`",
-        "- [ ] 提示词 `40_提示词/`",
-        "- [ ] 生成视频 `50_生成视频/`",
-        "",
-    ]
-    (proj / "00_项目卡.md").write_text("\n".join(lines), encoding="utf-8")
-
-
 def cmd_commit(args):
     if not PENDING.exists():
         print(f"错误：找不到待归档清单 {PENDING}，请先跑 scan", file=sys.stderr)
@@ -273,7 +251,6 @@ def cmd_commit(args):
 
     # 刷新索引（复用登记脚本的索引构建）
     try:
-        from register_media import rebuild_index
         idx, n = rebuild_index()
         print(f"索引已刷新: {idx}（{n} 条）")
     except Exception as e:

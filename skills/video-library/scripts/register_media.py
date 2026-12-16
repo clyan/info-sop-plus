@@ -70,7 +70,7 @@ def short_name(s: str) -> str:
 
 
 def all_projects():
-    return sorted((p for p in LIB.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3}_", p.name)), key=lambda p: p.name)
+    return sorted((p for p in LIB.glob("*") if p.is_dir() and re.match(r"^[VC]\d{3,}_", p.name)), key=lambda p: p.name)
 
 
 def find_by_hash(uh, url):
@@ -89,6 +89,39 @@ def find_by_hash(uh, url):
     return None
 
 
+def write_project_card(proj: Path, meta: dict) -> None:
+    pid = meta["project_id"]
+    card = proj.parent / "项目卡" / f"{pid}.md"
+    if card.exists():
+        return
+    card.parent.mkdir(parents=True, exist_ok=True)
+    stage = meta.get("stage", {})
+
+    def check(name):
+        return "x" if stage.get(name) else " "
+
+    lines = [
+        f"# {pid} · {meta.get('product', '')} · {meta.get('chain', '')}",
+        "", f"[打开项目目录](../{proj.name}/)", "", "## 身份",
+        f"- 项目ID：`{pid}`（永久固定，与排名解耦）",
+        f"- 来源：{meta.get('source_sop') or ('SOP1_大盘选品' if pid.startswith('V') else 'SOP2_第三方本地')}",
+        f"- 视频号：{meta.get('account', '—')}",
+        f"- 商品：{meta.get('product', '—')}",
+        f"- 链路 / 排名：{meta.get('chain', '—')} / 第 {meta.get('rank') or '—'} 名",
+        f"- 原始链接：{meta.get('url') or '无（自下载裸视频）'}",
+        f"- content_hash：`{meta.get('content_hash', '')}`",
+        f"- 原文件名：{meta.get('imported_from', '')}",
+        "", "## 阶段进度",
+        f"- [{check('原片')}] 原片 `10_原片/`",
+        f"- [{check('画面帧')}] 画面帧 `20_画面帧/`",
+        f"- [{check('拆解脚本')}] 拆解脚本 `30_拆解脚本/segments.json`",
+        f"- [{check('提示词')}] 提示词 `40_提示词/`",
+        f"- [{check('生成视频')}] 生成视频 `50_生成视频/`",
+        "",
+    ]
+    card.write_text("\n".join(lines), encoding="utf-8")
+
+
 def rebuild_index():
     rows = []
     for d in all_projects():
@@ -103,7 +136,7 @@ def rebuild_index():
         frames = list((d / "20_画面帧").glob("sheet_*.png"))
         st = m.get("stage", {})
         rows.append({
-            "pid": m.get("project_id", d.name[:4]), "dir": d.name,
+            "pid": m.get("project_id", d.name.split("_", 1)[0]), "dir": d.name,
             "chain": m.get("chain", ""), "rank": m.get("rank", ""),
             "score": m.get("score", ""), "account": m.get("account", ""),
             "product": m.get("product", ""), "uh": m.get("url_hash", ""),
@@ -127,9 +160,11 @@ def rebuild_index():
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
-        size = f"{r['size']}MB" if r["size"] is not None else "已删"
+        pid = r["pid"]
+        card = Path("项目卡") / f"{pid}.md"
+        project_label = f"[{pid}]({card.as_posix()})" if (LIB / card).is_file() else pid
         lines.append(
-            f"| {r['pid']} | [{r['dir']}]({r['dir']}/) | {r['chain']} | {r['rank']} | {r['score'] or '—'} | "
+            f"| {project_label} | [{r['dir']}]({r['dir']}/) | {r['chain']} | {r['rank']} | {r['score'] or '—'} | "
             f"{r['account']} | {r['product'][:24]} | `{r['uh']}` | {r['orig']} | {r['frames']} | "
             f"{r['script']} | {r['prompt']} | {r['gen']} |"
         )
@@ -208,7 +243,7 @@ def main():
             meta = json.loads(mp.read_text(encoding="utf-8"))
         except Exception:
             meta = {}
-    pid = meta.get("project_id") or proj.name[:4]
+    pid = meta.get("project_id") or proj.name.split("_", 1)[0]
     st = meta.get("stage", {})
     st["原片"] = True
     if frames:
@@ -223,6 +258,7 @@ def main():
     })
     mp.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    write_project_card(proj, meta)
     idx, n = rebuild_index()
     print(f"已登记: {proj}")
     print(f"项目ID: {pid}  url_hash: {uh}")
