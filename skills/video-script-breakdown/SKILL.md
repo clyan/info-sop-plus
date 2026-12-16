@@ -10,7 +10,7 @@ agent_created: true
 
 把一条视频（本地 mp4 或广告 CDN 链接）拆成按时间轴排列的脚本表，产出可直接交给剪辑的 Excel。这是信息流编导的核心交付物：不是分析结论，是能照着剪的脚本。
 
-本 skill 固化了 9 步 SOP、10 列输出格式规范，以及分段事实源 + 可重建周表的三个脚本。适用于任何"看视频 → 拆脚本 → 出 Excel"的任务。
+本 skill 固化了 10 步 SOP（末步为收尾复盘与自优化闭环）、10 列输出格式规范，以及分段事实源 + 可重建周表的三个脚本。适用于任何"看视频 → 拆脚本 → 出 Excel"的任务。
 
 ## When to Use
 
@@ -44,19 +44,20 @@ agent_created: true
 | `rebuild_weekly.py <week> [--out <path>]` | 读全部分段→按链路+rank 排序重建周表 xlsx（带锁、接管引擎 EBUSY） |
 | `check_weekly.py <week> [--segments]` | 只读校验，输出简短摘要（不把全表塞进上下文） |
 
-## Workflow（9 步）
+## Workflow（10 步）
 
 按顺序执行，每一步的细节与踩坑见 `references/sop.md`。
 
 1. **视频入库** — **由 `video-library` skill 负责**（选品定位→下载→归档登记→编号建目录→写 meta/项目卡）。本 skill 从"素材库里已有一个规范项目"开始。用户说"归档收件箱/整理下载的视频"时直接切到 `video-library`，不要让用户体验命令、建目录、定编号。
 2. **确认项目就绪** — 入库后项目已具备 `30_素材库/视频项目/<V|C><NNN>_.../10_原片/` 的原片与 `meta.json`。若刚从榜单下载，签名链接有时效，立即落盘并登记。素材库结构/编号/查重规则见 `video-library` 的 SKILL.md。
 3. **口播转写** — AudioTranscribe 直接传 mp4，得到带 `[起止时间]` 的逐句文本，作为分段时间轴基准。**不要信榜单的时长字段**（那是播放时长口径，非全长）。
-4. **画面抽帧** — 用 skill 目录下 `scripts/extract_frames.py`（跨平台，不在项目根）每 2 秒抽帧拼 3 张联系表（0-30/30-60/60-90s），看画面与口播对齐。
+4. **画面抽帧** — 用 skill 目录下 `scripts/extract_frames.py`，每 2 秒抽一帧，每 30 秒拼一张联系表，按原片时长覆盖到片尾，看画面与口播对齐。
 5. **时间轴分段** — 按口播语义转折 + 画面切换拆段，单段 5–12 秒，定功能标签（钩子/痛点/信任/要点/口碑/CTA）。
 6. **填写脚本三要素** — 逐段写口播原文、画面与剪辑、运镜/节奏。修 ASR 错字但保留原话风格，合规话术原样保留。**写/改脚本（选钩子、定结构、套框架、避卡审、按本品口径改写口播）查 `references/script_playbook.md`**（钉钉「洗发水」资料库沉淀：5 类钩子 / 4 段节奏流 / 6 套框架 / 卡审词速查 / 三个魔发匠防脱改写规则）。
 7. **保存分段事实源** — 按 `assets/SEGMENT_FORMAT.md` 写一条视频的 segment JSON（临时放 `.work/<任务>/`，建议带 `project_id`），跑 `python scripts/save_segment.py <seg.json>` 校验并原子落到对应项目的 `30_拆解脚本/segments.json`。**这一步只写自己一条，不碰周表。**
 8. **重建周表 + 校验** — 跑 `python scripts/rebuild_weekly.py <week>`。脚本持锁汇总该周分段，并调用周表校验逻辑，通过后发布 Excel。
 9. **归档复用** — 索引刷新/原片清理属 `video-library` skill（`register_media.py --rebuild-index` / `prune_media.py`）；本 skill 只同步工作日志与长期记忆。
+10. **收尾复盘与自优化** — 交付后按 `references/retrospective.md` 出项目级复盘与消耗日志（落 `.work/<pid>/`，不进业务目录）；可复用经验按分级映射回写 skill，单次偶发问题标「待验证」、主干与默认参数变更需人工过目。
 
 ## Output Format（10 列，首列视频序号为 2026-12-16 新增）
 
@@ -85,6 +86,7 @@ agent_created: true
 6. **引擎 Windows 常报 EBUSY** —— 它生成完整 `*.building-*.xlsx` 后 rename 失败；`rebuild_weekly.py` 已自动接管 building 文件并原子替换，不要因报错就重跑或判定失败。
 7. **spec 里避免中文文本嵌套英文双引号** —— 用「」代替，否则 JS 语法错误。
 8. **分段 JSON 不手写进周表** —— 用 `save_segment.py` 校验时间连续与字段完整后再落盘。
+9. **复盘与日志只落 `.work/`** —— retrospective、消耗日志、草稿、调研提案属程序侧临时产物，不写进项目业务目录；沉淀成规则才进 `skills/`。回写主干铁律或默认参数前先经用户过目。
 
 ## 素材管理（避免"不知道哪个是哪个"+ 膨胀）
 
@@ -114,19 +116,22 @@ agent_created: true
 
 ## Resources
 
-- `references/sop.md` — 9 步详细 SOP、命令、踩坑与判断口径
+- `references/sop.md` — 10 步详细 SOP、命令、踩坑与判断口径
 - **入库/归档相关见 `video-library` skill**（本 skill 不含：intake_media / register_media / prune_media / intake_sop）
 - `references/output_format.md` — 10 列格式规范、脚本功能标签体系、样式参数
 - `references/script_playbook.md` — 脚本创作方法论（源自钉钉「洗发水」资料库）：5 类钩子 / 脚本结构节奏流 / 6 套分段框架 / 卡审词速查 / 本品口播样本与改写规则
-- `references/ai_video_prompt.md` — AI 钩子复刻与结构化提示词 SOP（AI 无关双模型解耦、7 维视觉 DNA、首帧去字换品 + 图生视频、多生成器适配表、视频号防脱避坑与 V005 实战示范）
+- `references/ai_video_prompt.md` — AI 钩子复刻与结构化提示词 SOP 主干（AI 无关双模型解耦、7 维视觉 DNA、首帧去字换品 + 图生视频、通用真实感/风控铁律、V005 实战示范）
+- `references/category/` — 类目增量覆盖层：各品类崩坏镜头写法、质感词库、合规红线（`README.md` 为标签字典与挂载规则）
+- `references/channel/` — 链路增量覆盖层：直播/小店/CID 的节奏与口播口径（`README.md` 为标签字典）
 - `assets/HOOK_SPEC_FORMAT.md` — AI 无关《钩子复刻结构化协议（HookReplicationSpec v1.0）》、可直接复制给任意分析 AI / 生成 AI 的元提示词、剪辑衔接交付单模板
 - `assets/SEGMENT_FORMAT.md` — 分段 JSON 字段定义（唯一事实源的格式）
+- `references/retrospective.md` — 收尾复盘与自优化闭环：复盘清单、`generation_log.json` 字段、分级回写映射与门禁、文件归属边界
 - `assets/spec_template.mjs` — 旧版单视频建表 spec 模板（重建周表已由 `rebuild_weekly.py` 接管，仅供改样式参考）
 - `scripts/save_segment.py` — 校验并原子保存单条视频分段
 - `scripts/rebuild_weekly.py` — 从全部分段重建周表 xlsx（带锁、接管 EBUSY）
 - `scripts/check_weekly.py` — 只读校验，直解 XML 输出简短摘要
 - `scripts/export_hook_handoff.py <hook_spec.json>` — 重建剪辑衔接 Excel，默认输出到 JSON 同目录。需要 Node.js 和 `@oai/artifact-tool`，可用 `CODEX_SPREADSHEET_NODE_MODULES` 指定依赖目录。
-- `scripts/extract_frames.py` — 关键帧联系表抽取脚本（默认全片 `fps=1/2`；加 `--hook <秒>` 进入钩子高频 `fps=4` 抽帧并产出首帧图，跨平台自动定位 ffmpeg）
+- `scripts/extract_frames.py` — 关键帧联系表抽取脚本（默认全片 `fps=1/2`；加 `--hook <秒>` 进入钩子高频抽帧，默认 `fps=2`、联系表 20 帧/页分页，跨平台自动定位 ffmpeg）
 
 ## 跨平台约定（Windows / macOS / Linux）
 

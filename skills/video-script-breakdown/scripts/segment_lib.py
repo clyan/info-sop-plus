@@ -57,33 +57,79 @@ def project_dir_by_id(project_id: str) -> Path | None:
     return next((path for path in project_dirs() if path.name.split("_", 1)[0] == project_id), None)
 
 
-def write_project_card(proj: Path, meta: dict) -> None:
+def write_project_card(proj: Path, meta: dict, force: bool = False) -> None:
+    """生成项目卡（编译产物）。
+
+    保守行为（默认 ``force=False``）：卡片已存在则不覆盖，避免整卡重写丢失
+    旧版/手工字段；只有新入库（卡不存在）时按模板写卡。``force=True`` 才按
+    模板重生成，用于模板升级迁移或人工明确要求刷新。
+    """
     pid = meta["project_id"]
     card = proj / "00_项目卡.md"
-    if card.exists():
+    if card.exists() and not force:
         return
+
+    # 标题简称取目录名第二段（<pid>_<简称>_<链路>）；label 是长描述，不用于标题
+    parts = proj.name.split("_", 2)
+    short = parts[1] if len(parts) > 1 else meta.get("product", "")
+    chain = meta.get("chain", "")
     stage = meta.get("stage", {})
 
     def check(name):
         return "x" if stage.get(name) else " "
 
+    tags = meta.get("category_tags") or []
+    channel_key = meta.get("channel_key") or "—"
+    url_clean = meta.get("url_clean") or ""
+    url_raw = meta.get("url") or ""
+    week = meta.get("week", "")
+
     lines = [
-        f"# {pid} · {meta.get('product') or meta.get('label', '')} · {meta.get('chain', '')}",
+        f"# {pid} · {short} · {chain}",
         "", "## 身份",
         f"- 项目ID：`{pid}`（永久固定，与排名解耦）",
         f"- 来源：{meta.get('source_sop') or ('SOP1_大盘选品' if pid.startswith('V') else 'SOP2_第三方本地')}",
+    ]
+    if meta.get("source_board"):
+        lines.append(f"- 来源榜单：{meta['source_board']}")
+    lines += [
         f"- 视频号：{meta.get('account', '—')}",
-        f"- 商品：{meta.get('product') or meta.get('label', '—')}",
-        f"- 链路 / 排名：{meta.get('chain', '—')} / 第 {meta.get('rank') or '—'} 名",
-        f"- 原始链接：{meta.get('url') or '无（自下载裸视频）'}",
-        f"- content_hash：`{meta.get('content_hash', '')}`",
-        f"- 原文件名：{meta.get('imported_from', '')}",
+        f"- 商品：{meta.get('product') or short}",
+        f"- 链路 / 排名：{chain or '—'} / 第 {meta.get('rank') or '—'} 名",
+    ]
+    if meta.get("score") not in ("", None):
+        lines.append(f"- 综合分：{meta['score']}")
+    lines.append(f"- 类目标签：{', '.join(tags) if tags else '—'}（链路标签：{channel_key}）")
+    if url_clean or url_raw:
+        lines.append(f"- 原始链接（去签名）：{url_clean or url_raw}")
+    else:
+        lines.append("- 原始链接：无（自下载裸视频）")
+    if meta.get("url_hash"):
+        lines.append(f"- url_hash：`{meta['url_hash']}`")
+    if meta.get("content_hash"):
+        lines.append(f"- content_hash：`{meta['content_hash']}`")
+    if meta.get("imported_from"):
+        lines.append(f"- 原文件名：{meta['imported_from']}")
+
+    lines += [
         "", "## 阶段进度",
         f"- [{check('原片')}] 原片 `10_原片/`",
         f"- [{check('画面帧')}] 画面帧 `20_画面帧/`",
         f"- [{check('拆解脚本')}] 拆解脚本 `30_拆解脚本/segments.json`",
         f"- [{check('提示词')}] 提示词 `40_提示词/`",
         f"- [{check('生成视频')}] 生成视频 `50_生成视频/`",
+        "",
+    ]
+    if meta.get("open_tasks"):
+        lines += ["## 遗留待办", ""]
+        for t in meta["open_tasks"]:
+            blocker = "【阻断】" if t.get("blocking") else "【不阻断】"
+            lines.append(f"- {blocker}{t.get('task', '')}（负责：{t.get('owner', '—')}）")
+        lines.append("")
+    week_ref = f"50_交付/{week}/视频脚本拆解_{week}.xlsx" if week else "50_交付/<week>/视频脚本拆解_<week>.xlsx"
+    lines += [
+        "## 产物说明",
+        f"拆解脚本是事实源；周表 `{week_ref}` 由全部项目分段汇总编译。",
         "",
     ]
     card.write_text("\n".join(lines), encoding="utf-8")

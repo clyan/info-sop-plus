@@ -2,12 +2,12 @@
 """从视频抽取关键帧联系表或钩子高频帧，跨平台 Windows / macOS / Linux。
 
 用法（在任意工作目录执行均可）：
-    # 1) 全片拆解模式（默认）：每 2 秒抽 1 帧，按 5x3 拼成 0-30 / 30-60 / 60-90 秒联系表
+    # 1) 全片拆解模式（默认）：每 2 秒抽 1 帧，每 30 秒拼一张 5x3 联系表，覆盖至片尾
     python extract_frames.py <视频路径> <输出目录>
 
-    # 2) 钩子复刻模式：按指定秒数高频抽帧（默认 fps=4，每 0.25 秒 1 帧）
-    #    同时生成首帧参考图 hook_firstframe.png、高频联系表 hook_grid.png、逐帧图 hook_frames/h_*.png
-    python extract_frames.py <视频路径> <输出目录> --hook 6 --fps 4
+    # 2) 钩子复刻模式：按指定秒数高频抽帧（默认 fps=2，每 0.5 秒 1 帧；动作复杂可 --fps 4 加密）
+    #    同时生成首帧参考图 hook_firstframe.png、分页高频联系表 hook_grid.png / hook_grid_2.png、逐帧图 hook_frames/h_*.png
+    python extract_frames.py <视频路径> <输出目录> --hook 6 --fps 2
 
 ffmpeg 定位优先级：
     1. 环境变量 FFMPEG_PATH
@@ -44,41 +44,46 @@ def find_ffmpeg() -> str | None:
         return None
 
 
-def probe_duration(ff: str, video: Path) -> float:
-    """返回视频时长秒数（float）；失败返回 90.0。"""
+def probe_duration(ff: str, video: Path) -> float | None:
+    """返回视频时长秒数，无法读取时返回 None。"""
     r = subprocess.run(
         [ff, "-hide_banner", "-i", str(video)],
         capture_output=True, text=True, errors="replace",
     )
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.?\d*)", r.stderr)
     if not m:
-        return 90.0
+        return None
     h, mi, s = m.groups()
     return int(h) * 3600 + int(mi) * 60 + float(s)
 
 
 def extract_full_sheets(ff: str, video: Path, outdir: Path, duration: float) -> None:
-    """默认模式：每 2 秒抽 1 帧，输出 0-30 / 30-60 / 60-90 秒联系表。"""
-    for start in (0, 30, 60):
-        if start >= duration:
-            break
+    """默认模式：每 2 秒抽 1 帧，每 30 秒输出一张联系表。"""
+    for start in range(0, math.ceil(duration), 30):
         target = outdir / f"sheet_{start}.png"
         subprocess.run(
-            [ff, "-hide_banner", "-loglevel", "error", "-ss", str(start), "-t", "31",
-             "-i", str(video), "-vf", "fps=1/2,scale=216:384,tile=5x3",
+            [ff, "-hide_banner", "-loglevel", "error", "-ss", str(start), "-t", "30",
+             "-i", str(video), "-vf", "fps=1/2:start_time=0:round=up,scale=216:384,tile=5x3",
              "-frames:v", "1", "-y", str(target)],
             check=True,
         )
+        if not target.is_file():
+            raise RuntimeError(f"未能生成第 {start} 秒的联系表")
         print(f"已生成 {target}")
 
 
+PAGE_FRAMES = 20  # 每张联系表最多 20 帧（4 列 × 5 行），避免拼出超长长条图
+
+
 def extract_hook_bundle(ff: str, video: Path, outdir: Path, hook_sec: float, fps: float) -> None:
-    """钩子复刻模式：导出首帧参考图 + 逐帧高清图 + 4 列高频联系表。"""
+    """钩子复刻模式：导出首帧参考图 + 逐帧高清图 + 分页高频联系表。"""
     frames_dir = outdir / "hook_frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
 
-    # 清理旧的逐帧图，避免残留帧混入新联系表
+    # 清理旧的逐帧图与旧联系表，避免残留帧/旧长条图混入
     for old in frames_dir.glob("h_*.png"):
+        old.unlink()
+    for old in outdir.glob("hook_grid*.png"):
         old.unlink()
 
     first_frame = outdir / "hook_firstframe.png"
@@ -100,15 +105,18 @@ def extract_hook_bundle(ff: str, video: Path, outdir: Path, hook_sec: float, fps
         raise RuntimeError("未能抽取到钩子逐帧图片，请检查视频文件或 --hook 时长设置")
     print(f"已生成逐帧图 {len(extracted)} 张 -> {frames_dir}")
 
-    cols = 4
-    rows = max(1, math.ceil(len(extracted) / cols))
-    grid_path = outdir / "hook_grid.png"
-    subprocess.run(
-        [ff, "-hide_banner", "-loglevel", "error", "-i", pattern,
-         "-vf", f"scale=270:-1,tile={cols}x{rows}", "-frames:v", "1", "-y", str(grid_path)],
-        check=True,
-    )
-    print(f"已生成高频联系表 {grid_path}（{cols}x{rows}，覆盖前 {hook_sec}s @ {fps}fps）")
+    cols, rows = 4, 5
+    pages = [extracted[i:i + PAGE_FRAMES] for i in range(0, len(extracted), PAGE_FRAMES)]
+    for page_idx, page in enumerate(pages, start=1):
+        start_no = (page_idx - 1) * PAGE_FRAMES + 1
+        grid_path = outdir / ("hook_grid.png" if page_idx == 1 else f"hook_grid_{page_idx}.png")
+        subprocess.run(
+            [ff, "-hide_banner", "-loglevel", "error", "-start_number", str(start_no),
+             "-i", pattern, "-vf", f"scale=270:-1,tile={cols}x{rows}",
+             "-frames:v", "1", "-y", str(grid_path)],
+            check=True,
+        )
+        print(f"已生成联系表 {grid_path}（{cols}x{rows}，本页 {len(page)} 帧，覆盖前 {hook_sec}s @ {fps}fps）")
 
 
 def parse_args() -> argparse.Namespace:
@@ -116,7 +124,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("video", help="输入视频路径")
     ap.add_argument("outdir", help="输出目录路径")
     ap.add_argument("--hook", type=float, default=None, help="钩子秒数；传入后进入钩子高频抽帧模式")
-    ap.add_argument("--fps", type=float, default=4.0, help="钩子模式抽帧帧率（默认 4，即每 0.25s 一帧）")
+    ap.add_argument("--fps", type=float, default=2.0, help="钩子模式抽帧帧率（默认 2，即每 0.5s 一帧；动作复杂可加密到 4）")
     return ap.parse_args()
 
 
@@ -142,11 +150,14 @@ def main() -> None:
         sys.exit(3)
 
     duration = probe_duration(ff, video)
-    print(f"ffmpeg={ff}  时长≈{duration:.1f}s")
+    duration_text = f"≈{duration:.1f}s" if duration is not None else "未知"
+    print(f"ffmpeg={ff}  时长{duration_text}")
 
     if args.hook is not None:
         extract_hook_bundle(ff, video, outdir, args.hook, args.fps)
     else:
+        if duration is None or duration <= 0:
+            sys.exit("错误：无法读取有效的视频时长")
         extract_full_sheets(ff, video, outdir, duration)
 
 

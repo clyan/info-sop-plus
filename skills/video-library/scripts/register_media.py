@@ -7,7 +7,7 @@
 用法：
     python register_media.py <视频路径> --account <视频号> [--product <商品名>] \
         [--chain <链路>] [--rank <排名>] [--score <综合分>] [--url <视频链接>] \
-        [--project-id <V编号>] [--date YYYY-MM-DD] [--move]
+        [--project-id <V编号>] [--date YYYY-MM-DD] [--category-tags <标签,逗号分隔>] [--move]
 
 行为：
     1. 定位项目：--project-id → url_hash 反查 → 自动分配新 V<NNN> 号
@@ -68,6 +68,33 @@ def short_name(s: str) -> str:
     if "牙膏" in s:
         return "于震修护牙膏"
     return safe_name(s.split("·")[0] if "·" in s else s, 12)
+
+
+# 类目标签关键词规则（与 references/category/README.md 字典保持一致）
+CATEGORY_RULES = [
+    ("hair_anti_loss", ["防脱", "固发", "密发", "掉发", "断发", "可比落", "防断"]),
+    ("hair_dandruff", ["二硫化硒", "去屑", "头屑", "头痒", "止痒", "康王"]),
+    ("hair_oil_control", ["控油", "蓬松", "清爽", "头油"]),
+    ("hair_herbal", ["乌斯曼", "草本", "植物"]),
+    ("hair_dye", ["染发", "染霜", "染膏", "自然黑", "上色"]),
+    ("oral_care", ["牙膏", "牙刷", "牙龈", "口腔"]),
+]
+
+CHANNEL_MAP = {"直播": "live", "小店": "shop", "cid": "cid"}
+
+
+def classify_categories(text: str) -> list[str]:
+    """按商品名/账号名关键词打类目标签；未命中返回兜底标签。"""
+    hits = [key for key, kws in CATEGORY_RULES if any(k in text for k in kws)]
+    return hits or ["generic_personal_care"]
+
+
+def classify_channel(chain: str) -> str:
+    c = (chain or "").strip().lower()
+    for cn, en in CHANNEL_MAP.items():
+        if cn in c:
+            return en
+    return "live"
 
 
 def find_by_hash(uh, url):
@@ -152,6 +179,7 @@ def main():
     ap.add_argument("--project-id", default="", help="项目编号（V/C）；不给则按 url_hash 反查或自动分配")
     ap.add_argument("--prefix", default="", help="新项目前缀：V=大盘选品 / C=自下载(第三方)；不给则按有无 URL 判断")
     ap.add_argument("--date", default="", help="日期 YYYY-MM-DD，默认今天")
+    ap.add_argument("--category-tags", default="", help="逗号分隔类目标签；不给则按商品名/账号名自动归类")
     ap.add_argument("--move", action="store_true", help="移动视频而非复制")
     ap.add_argument("--rebuild-index", action="store_true", help="只重建 INDEX.md")
     args = ap.parse_args()
@@ -212,9 +240,15 @@ def main():
     st["原片"] = True
     if frames:
         st["画面帧"] = True
+    if args.category_tags.strip():
+        category_tags = [t.strip() for t in args.category_tags.split(",") if t.strip()]
+    else:
+        category_tags = classify_categories(f"{args.product} {args.account}")
     meta.update({
         "project_id": pid, "date": date, "chain": args.chain, "rank": args.rank,
         "score": args.score, "account": args.account, "product": args.product,
+        "category_tags": category_tags,
+        "channel_key": classify_channel(args.chain),
         "url": args.url, "url_clean": clean_url(args.url), "url_hash": uh,
         "content_hash": file_content_hash(video_dst) if video_dst.is_file() else "",
         "video": "10_原片/video.mp4", "frames": frames, "stage": st,

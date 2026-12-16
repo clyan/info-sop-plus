@@ -21,5 +21,9 @@
     "提示词": false,
     "生成视频": false
   },
-  "registered_at": "2026-12-16 22:18:25"
+  "registered_at": "2026-12-16 22:18:25",
+  "category_tags": [
+    "hair_anti_loss"
+  ],
+  "channel_key": "live"
 }

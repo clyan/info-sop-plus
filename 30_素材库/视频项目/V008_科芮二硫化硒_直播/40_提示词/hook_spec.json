@@ -1,0 +1,486 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "project_id": "V008",
+    "category": "防脱洗发水",
+    "platform": "视频号",
+    "hook_type": "拟人剧情 + 恐惧冲突",
+    "hook_duration_sec": 14.5,
+    "duration_boundary_basis": "口播语义完整句落点：反派拟人台词「别以为用开水就能让我消失」说完于 14.54s；16.64s 起进入「这是二硫化硒，只能短暂遮盖」痛点对比段，故钩子边界取 14.5s。第一次大场景切镜：木屋黑板场景 0-7.2s → 实验室台面 7.2s 起，已在镜头拆分中体现。",
+    "aspect_ratio": "9:16",
+    "visual_style_mode": "实拍+写实CG混剪",
+    "ai_realism_target": "写实CG质感与实拍光影一致，外星人皮肤保留真实纹理与环境反光投影；严禁韩系磨皮、塑料AI精修感与低幼3D卡通感",
+    "target_generator": "generic",
+    "category_tags": [
+      "hair_dandruff",
+      "hair_oil_control"
+    ],
+    "channel_key": "live"
+  },
+  "brand_product_anchor": {
+    "product_name": "三个魔发匠防脱洗发水",
+    "competitor_detected_internal_only": "原片为科芮实验室二硫化硒素材：灰白1%按压瓶、银蓝0.2%小瓶，仅内部标记需替换/抹除，绝不写进成品提示词",
+    "packaging_visual_dna": "米黄色/奶茶色磨砂圆肩瓶身，白色宽扁按压泵头；正面白色「三个魔发匠」logo 与白色品名排版，右下橙色圆形「防脱专研」贴标，瓶身压印 MOFAJANG 圆形标识，380ml；挤出金黄琥珀色半透明粘稠精华乳液；揉搓产生细密绵实白色泡沫（垫图锁定瓶型、主色与橙色贴标位置；不要求AI生成瓶身细小汉字与英文，文字由换品首帧图或剪辑后期贴合）",
+    "spokesperson_name": "田亮（品牌视觉卡登记，本钩子镜头不出现真人代言人）",
+    "spokesperson_visual_dna": "[待补:我方代言人外貌穿搭]",
+    "spokesperson_ai_allowed": false,
+    "spokesperson_ai_note": "false=合同未授权把代言人照片喂给第三方AI；本钩子主角色为写实CG外星人，不涉及真人代言人替换",
+    "core_selling_points_visual": [
+      "金黄精华流动性与拉丝粘稠感",
+      "绵密泡沫包裹发丝与头皮",
+      "洗后发根蓬松、发丝顺滑光泽"
+    ],
+    "compliance_redlines": [
+      "禁止出现医疗白大褂特写、三甲医院牌匾、毛囊肉眼快速长出粗黑头发的医疗特效动画、流脓红肿头皮或密集恐怖虫螨",
+      "禁止肩颈以下裸露洗浴画面",
+      "禁止在AI画面内直接生成「生发/根治/第一/100%」等文字",
+      "视频号叠加免责声明、左右竖排非医疗提示、产品角标全部剥离到剪辑后期，不进AI提示词"
+    ],
+    "product_forms": {
+      "display_bottle": "米黄/奶茶色磨砂圆肩按压泵头瓶，白色泵头，按 packaging_visual_dna 还原",
+      "handheld_prop": "[待补:手持道具形态]：泵头瓶缩小版还是独立小试剂瓶道具待编导确认；当前 S05 模型自补琥珀小瓶，重做前不锁定"
+    }
+  },
+  "asset_bindings": {
+    "status": "ready",
+    "product_ref": {
+      "slot": "[REF_PRODUCT]",
+      "status": "bound",
+      "file_path": "30_素材库/品牌资产/10_产品图/三个魔发匠防脱精华洗发乳_正面.png",
+      "fallback_text_anchor": "米黄色/奶茶色磨砂圆肩瓶身，白色宽扁按压泵头；正面白色「三个魔发匠」logo 与白色品名排版，右下橙色圆形「防脱专研」贴标，瓶身压印 MOFAJANG 圆形标识，380ml（垫图锁定瓶型与主色，不生成瓶身细小文字）"
+    },
+    "spokesperson_ref": {
+      "slot": "[REF_SPOKESPERSON]",
+      "status": "not_needed",
+      "file_path": null,
+      "fallback_text_anchor": "本钩子无真人代言人镜头，不需要代言人参考图"
+    }
+  },
+  "visual_dna": {
+    "camera_and_optics": {
+      "device_feel": "固定支架实拍机位 + 写实CG角色合成",
+      "focal_length_eq": "50mm半身（外星人中景）/ 85mm微距（玻璃杯与拟人小人）",
+      "depth_of_field": "中等景深，背景货架/黑板可辨但略柔",
+      "shake_level": "固定机位带轻微呼吸微晃"
+    },
+    "lighting_and_color": {
+      "key_light": "木屋段：木质墙面反射的暖黄室内光；实验室段：顶部方形冷白顶灯直射，蓝色台面反光",
+      "color_temp": "木屋 3500K 暖黄 / 实验室 6200K 冷白",
+      "color_contrast": "日常真实影调，CG角色光影与实拍环境一致，保留皮肤与凝胶真实反光",
+      "skin_and_hair_texture": "外星人灰皮保留细腻纹理与环境投影；凝胶小人保留半透明折射与拉丝质感，禁止光滑塑料磨皮"
+    },
+    "environment_anchor": {
+      "setting": "S01/S02 木屋小房间：深绿移动黑板架在木支架上，身后木墙挂彩色挂画与经幡饰物、木挂钟；S03-S05 蓝色台面实验室：背景蓝色金属货架摆满玻璃烧杯与试剂瓶，顶部方形平板顶灯",
+      "surfaces": "暖棕木纹桌面 / 宝蓝色实验台面 / 深绿黑板",
+      "clutter_props": "黑板粉笔素描人物像；台面棕色小药瓶、锥形玻璃烧杯、不锈钢小壶、大玻璃量杯"
+    },
+    "subjects": [
+      {
+        "subject_id": "sub_01",
+        "role": "写实CG外星人（主讲角色）",
+        "gender_age": "无性别CG人形，成年比例",
+        "face_and_expression": "光头、灰白皮质、大而黑的杏仁眼，眉骨平缓；神情冷静带嫌弃，后期可有轻微张嘴动作",
+        "hair_and_scalp_dna": "光头无发；颈后黑色高领打底",
+        "wardrobe": "黑灰紧身科幻制服，肩部与胸口有银色护甲片、蓝色发光线条与胸口圆形蓝色灯",
+        "held_props": "S02 提金色凝胶拟人小人；S04 持不锈钢小壶；S05 持小瓶倾向杯口",
+        "copyright_risk_flag": false,
+        "spokesperson_policy": "not_applicable",
+        "copyright_risk_note": "虚构CG角色，非真人明星，无肖像风险"
+      },
+      {
+        "subject_id": "sub_02",
+        "role": "拟人精华/头屑反派小人",
+        "gender_age": "Q版拟人凝胶角色",
+        "face_and_expression": "尖角头顶，坏笑或皱眉咬牙，圆眼短四肢",
+        "hair_and_scalp_dna": "S02 金黄色半透明凝胶质、底部拉丝一滴；S03 落入水中；S04/S05 转为橙红色半透明凝胶质",
+        "wardrobe": "无衣物，通体凝胶质",
+        "held_props": "无",
+        "copyright_risk_flag": false,
+        "spokesperson_policy": "not_applicable",
+        "copyright_risk_note": "虚构CG拟人角色"
+      }
+    ]
+  },
+  "post_production_strip": {
+    "description": "以下元素原片里有，但 AI 生图/生视频阶段必须100%剥离，全部交由剪辑后期添加",
+    "top_disclaimer_bar": "顶部灰色整行免责小字条（广告创意说明、非医疗、故事情节虚构AI生成）",
+    "bottom_brand_overlay": "底部「使用效果因人而异」小字条；左下角编号 N9RQG 与二维码块；底部灰字「视频服装为工作服 非医疗白大褂 本故事情节均为虚构AI生成」；左右两侧竖排灰字「非医疗人员，非医疗场景，非医生，出镜服装为日常工作服」及右侧品牌logo/app与用户体验提示",
+    "burned_in_subtitles": "白字黑边动态字幕：「你帮我找个」「这其实是长…了」「来看」「这是滚烫的热水」「别以为用开水就能让我」；红色花字「*热水」「*0.2%浓度二硫化硒」",
+    "pip_windows": "无"
+  },
+  "shots": [
+    {
+      "shot_id": "S01",
+      "orig_time_range": "00:00.0-00:05.5",
+      "orig_duration_sec": 5.5,
+      "ai_gen_duration_sec": 4,
+      "editor_use_range": "00:00.2-00:05.3",
+      "editor_media_path": "50_生成视频/S01.mp4",
+      "editor_visual_note": "木屋黑板前，外星人抬手指向粉笔素描的挠头男性；左下木桌竞品瓶位换本品米黄按压瓶",
+      "editor_speed": "1.15x",
+      "generation_mode": "I2V_文生干净首帧",
+      "shot_size": "半身中景",
+      "camera_angle": "平视",
+      "camera_movement": "固定机位轻微呼吸微晃",
+      "cut_trigger": "手指点向素描后身体侧转、准备提起小人瞬间硬切 S02",
+      "first_frame_spec": {
+        "source_frame_ref": "hook_frames/h_001.png",
+        "grid_composition": "外星人居画面右半占高约65%，左侧深绿黑板与粉笔素描，左下暖棕木桌，上方木墙挂画",
+        "subject_pose_and_gaze": "右臂抬起、食指点向黑板上挠头男性素描，视线落向素描",
+        "edit_operations_to_clean_frame": "彻底抹除顶部免责字条、左右竖排灰字、底部白字黑边字幕、左下角编号与二维码块、底部灰字与「使用效果因人而异」条；木桌上原竞品灰白瓶按 [REF_PRODUCT] 绑定实拍图替换为本品米黄磨砂圆肩白色泵头瓶（橙色圆形贴标在右下），瓶型与主色贴合参考图，光影贴合自然，不渲染瓶身细小文字"
+      },
+      "motion_timeline": [
+        {
+          "t_range": "0.0s-1.5s",
+          "phase": "起手",
+          "physical_action": "外星人右臂抬起，食指点向黑板上抬手挠头的男性粉笔素描",
+          "micro_expression": "半垂眼，神情冷静略带嫌弃",
+          "hair_or_liquid_physics": "制服肩部蓝色线条保持弱发光"
+        },
+        {
+          "t_range": "1.5s-3.0s",
+          "phase": "峰值",
+          "physical_action": "手指沿素描人物头部与发缝缓慢移动，素描人物抬手抓头的姿态保持",
+          "micro_expression": "眉峰轻压，嫌弃感加重",
+          "hair_or_liquid_physics": "黑板粉笔纹理真实，无新增画面文字"
+        },
+        {
+          "t_range": "3.0s-4.0s",
+          "phase": "定格",
+          "physical_action": "手停在素描旁，身体微微转向镜头方向",
+          "micro_expression": "收敛表情，留出切镜余量",
+          "hair_or_liquid_physics": "光线稳定"
+        }
+      ],
+      "in_scene_text": "黑板上的粉笔素描挠头男性头像（剧情道具，保留；素描内不出现清晰文字）",
+      "audio_and_dialogue": {
+        "audio_mode": "静音纯画面+后期配音",
+        "speaker_id": "画外音_外星人",
+        "dialogue_text": "你帮我找个头痒爱抠头屑的人来，痒到要把头都抠破的那种。",
+        "char_count": 26,
+        "max_safe_chars_at_5cps": 9,
+        "voice_style": "台词跨 S01-S02 边界，由剪辑用 1.15x 配音串联；AI 画面不张嘴念词"
+      },
+      "negative_constraints": [
+        "屏幕叠加字幕",
+        "字幕条",
+        "底部人物角标与广告牌",
+        "顶部免责文字条",
+        "左右竖排灰字",
+        "文字乱码",
+        "多手指畸形",
+        "塑料磨皮假脸",
+        "白大褂医生",
+        "张嘴说话口型、嘴唇开合念词"
+      ]
+    },
+    {
+      "shot_id": "S02",
+      "orig_time_range": "00:05.5-00:07.2",
+      "orig_duration_sec": 1.7,
+      "ai_gen_duration_sec": 4,
+      "editor_use_range": "00:05.5-00:07.0",
+      "editor_media_path": "50_生成视频/S02.mp4",
+      "editor_visual_note": "外星人提起金色半透明凝胶拟人小人悬在身前展示，小人坏笑拉丝",
+      "editor_speed": "1.15x",
+      "generation_mode": "I2V_承接上镜尾帧",
+      "shot_size": "近景",
+      "camera_angle": "平视",
+      "camera_movement": "固定机位轻微呼吸微晃",
+      "cut_trigger": "小人提至画面中央定格后硬切实验室场景 S03",
+      "first_frame_spec": {
+        "source_frame_ref": "hook_frames/h_025.png",
+        "grid_composition": "外星人居画面右侧，左手提金色凝胶小人悬于画面左中位置，背景仍为深绿黑板",
+        "subject_pose_and_gaze": "手指捏住小人尖角头顶提起，垂眼注视小人",
+        "edit_operations_to_clean_frame": "抹除底部字幕「这其实是长…了」、底部小字条与左右竖排灰字；不保留原竞品瓶标签"
+      },
+      "motion_timeline": [
+        {
+          "t_range": "0.0s-1.5s",
+          "phase": "起手",
+          "physical_action": "手指捏住金色小人头顶尖角向上提起，小人短小四肢自然下垂",
+          "micro_expression": "外星人垂目注视",
+          "hair_or_liquid_physics": "金色凝胶半透明折射环境光，底部拉出一丝凝胶拉丝"
+        },
+        {
+          "t_range": "1.5s-3.0s",
+          "phase": "峰值",
+          "physical_action": "小人晃动手臂露出坏笑，底部拉丝凝成一滴欲落",
+          "micro_expression": "狡黠表情",
+          "hair_or_liquid_physics": "凝胶拉丝有粘稠重力感，不滴水状稀薄液体"
+        },
+        {
+          "t_range": "3.0s-4.0s",
+          "phase": "定格",
+          "physical_action": "小人悬停画面中央，手臂张开保持姿态",
+          "micro_expression": "坏笑定格",
+          "hair_or_liquid_physics": "一滴凝胶悬而未落"
+        }
+      ],
+      "in_scene_text": null,
+      "audio_and_dialogue": {
+        "audio_mode": "静音纯画面+后期配音",
+        "speaker_id": "画外音_外星人",
+        "dialogue_text": "这其实是头皮上长……来看。",
+        "char_count": 11,
+        "max_safe_chars_at_5cps": 9,
+        "voice_style": "承接上一句配音，悬念停顿后带出「来看」；AI 画面不张嘴念词"
+      },
+      "negative_constraints": [
+        "屏幕叠加字幕",
+        "底部广告条",
+        "顶部免责文字条",
+        "文字乱码",
+        "多余手指",
+        "凝胶像塑料块",
+        "低幼卡通描边",
+        "张嘴说话口型、嘴唇开合念词"
+      ],
+      "handoff_frame_status": "pending"
+    },
+    {
+      "shot_id": "S03",
+      "orig_time_range": "00:07.2-00:10.9",
+      "orig_duration_sec": 3.7,
+      "ai_gen_duration_sec": 4,
+      "editor_use_range": "00:07.2-00:10.6",
+      "editor_media_path": "50_生成视频/S03.mp4",
+      "editor_visual_note": "实验室蓝色台面，大玻璃量杯居中，小人被放入清水杯中；台面两瓶竞品位换本品瓶",
+      "editor_speed": "1.1x",
+      "generation_mode": "I2V_文生干净首帧",
+      "shot_size": "中景接微距",
+      "camera_angle": "平视",
+      "camera_movement": "极缓慢向前推近（Slow Dolly In）",
+      "cut_trigger": "小人落入杯中浮定后硬切 S04 倒水动作",
+      "first_frame_spec": {
+        "source_frame_ref": "hook_frames/h_031.png",
+        "grid_composition": "大玻璃量杯居画面左中，外星人居右半身；台面右侧两瓶位置留给 [REF_PRODUCT] 本品瓶；背景蓝色货架烧杯",
+        "subject_pose_and_gaze": "右手提金色小人悬在杯口上方，左手自然摊开",
+        "edit_operations_to_clean_frame": "抹除底部「使用效果因人而异」条、左右竖排灰字与底部编号块；原银蓝0.2%瓶与灰白1%瓶均按 [REF_PRODUCT] 绑定实拍图替换为本品米黄磨砂圆肩白色泵头瓶，瓶型与橙色贴标位置贴合参考图，不生成瓶身小字"
+      },
+      "motion_timeline": [
+        {
+          "t_range": "0.0s-1.5s",
+          "phase": "起手",
+          "physical_action": "金色小人悬在杯口上方轻轻左右晃动，杯中清水浮起细密气泡",
+          "micro_expression": "外星人垂眸看杯",
+          "hair_or_liquid_physics": "清水折射杯壁与背景货架"
+        },
+        {
+          "t_range": "1.5s-3.0s",
+          "phase": "峰值",
+          "physical_action": "手一松，小人落入杯中，水花轻溅后浮在水里",
+          "micro_expression": "无",
+          "hair_or_liquid_physics": "水波涟漪真实，凝胶小人半透明浸在水中"
+        },
+        {
+          "t_range": "3.0s-4.0s",
+          "phase": "定格",
+          "physical_action": "小人浮定杯中，镜头缓推停稳",
+          "micro_expression": "无",
+          "hair_or_liquid_physics": "气泡缓缓上升"
+        }
+      ],
+      "in_scene_text": null,
+      "audio_and_dialogue": {
+        "audio_mode": "纯视觉无口播",
+        "speaker_id": null,
+        "dialogue_text": null,
+        "char_count": 0,
+        "max_safe_chars_at_5cps": 0,
+        "voice_style": "原片此段无台词，仅保留环境水声"
+      },
+      "negative_constraints": [
+        "屏幕叠加字幕",
+        "底部广告条",
+        "瓶身文字扭曲乱码",
+        "杯子变形穿帮",
+        "多余手指",
+        "塑料反光"
+      ],
+      "state_transitions": "纯视觉清水杯段：无气泡无热气；小人悬于杯口上方，金色"
+    },
+    {
+      "shot_id": "S04",
+      "orig_time_range": "00:10.9-00:12.4",
+      "orig_duration_sec": 1.5,
+      "ai_gen_duration_sec": 4,
+      "editor_use_range": "00:10.9-00:12.2",
+      "editor_media_path": "50_生成视频/S04.mp4",
+      "editor_visual_note": "外星人举不锈钢小壶把冒热气的热水注入玻璃量杯，杯中橙色小人仰头避让",
+      "editor_speed": "1.15x",
+      "generation_mode": "I2V_承接上镜尾帧",
+      "shot_size": "中景",
+      "camera_angle": "平视微俯",
+      "camera_movement": "固定机位",
+      "cut_trigger": "热水注满、壶嘴离开杯口瞬间硬切 S05 小人怒吼",
+      "first_frame_spec": {
+        "source_frame_ref": "hook_frames/h_044.png",
+        "grid_composition": "外星人居右，左手不锈钢小壶倾向画面左中玻璃杯；杯中小人浮在水中，台面右侧本品瓶",
+        "subject_pose_and_gaze": "倾壶倒水，视线落向杯中",
+        "edit_operations_to_clean_frame": "抹除红色花字「*热水」、底部白字黑边字幕与小字条；台面本品瓶按 [REF_PRODUCT] 绑定实拍图锁定米黄圆肩白色泵头瓶型与橙色贴标位置，瓶体只保留形状颜色与主色，不生成标签小字"
+      },
+      "motion_timeline": [
+        {
+          "t_range": "0.0s-1.5s",
+          "phase": "起手",
+          "physical_action": "不锈钢小壶倾斜，冒热气的热水呈弧线注入玻璃杯，水汽向上升腾",
+          "micro_expression": "神情平静",
+          "hair_or_liquid_physics": "水流连贯，热气在冷白实验室光线下可见"
+        },
+        {
+          "t_range": "1.5s-3.0s",
+          "phase": "峰值",
+          "physical_action": "水流冲入杯中，橙色小人在水里仰头避让、身体后缩",
+          "micro_expression": "小人皱眉吃痛",
+          "hair_or_liquid_physics": "水面翻起波纹与气泡，凝胶身体随水轻微晃动"
+        },
+        {
+          "t_range": "3.0s-4.0s",
+          "phase": "定格",
+          "physical_action": "壶嘴离开杯口，水面波纹逐渐稳定",
+          "micro_expression": "无",
+          "hair_or_liquid_physics": "余汽缓缓散开"
+        }
+      ],
+      "in_scene_text": null,
+      "audio_and_dialogue": {
+        "audio_mode": "静音纯画面+后期配音",
+        "speaker_id": "画外音_外星人",
+        "dialogue_text": "这是滚烫的热水。",
+        "char_count": 7,
+        "max_safe_chars_at_5cps": 9,
+        "voice_style": "陈述式重压语气，后期配音对齐倒水动作；AI 画面不张嘴念词"
+      },
+      "negative_constraints": [
+        "屏幕叠加字幕",
+        "红色花字",
+        "底部广告条",
+        "烫伤恐怖画面",
+        "瓶口标签乱码",
+        "多手指畸形",
+        "张嘴说话口型、嘴唇开合念词"
+      ],
+      "handoff_frame_status": "pending",
+      "state_transitions": "1.5s 后倒入冒热气热水；杯中橙红小人避让；水汽仅本段出现"
+    },
+    {
+      "shot_id": "S05",
+      "orig_time_range": "00:12.4-00:14.5",
+      "orig_duration_sec": 2.1,
+      "ai_gen_duration_sec": 4,
+      "editor_use_range": "00:12.4-00:14.5",
+      "editor_media_path": "50_生成视频/S05.mp4",
+      "editor_visual_note": "杯中橙红拟人小人握拳怒立张嘴叫嚷；外星人在右侧持小瓶倾向杯口，台面右侧本品瓶",
+      "editor_speed": "1.15x",
+      "generation_mode": "I2V_承接上镜尾帧",
+      "shot_size": "中景",
+      "camera_angle": "平视",
+      "camera_movement": "固定机位轻微呼吸微晃",
+      "cut_trigger": "小人怒视镜头定格后，硬切正文痛点段（00:15 二硫化硒低浓度对比）",
+      "first_frame_spec": {
+        "source_frame_ref": "hook_frames/h_051.png",
+        "grid_composition": "玻璃杯居左中，橙红小人握拳立于水中；外星人居右，右手持小瓶倾向杯口，台面右侧本品瓶",
+        "subject_pose_and_gaze": "垂眸看杯，小瓶瓶口朝杯内",
+        "edit_operations_to_clean_frame": "抹除底部白字黑边字幕「别以为用开水就能让我」、红色花字「*0.2%浓度二硫化硒」、左右竖排灰字与底部小字条；手持小瓶与台面瓶均按 [REF_PRODUCT] 绑定实拍图替换为本品米黄圆肩白色泵头瓶（橙色圆形贴标），瓶型主色贴合参考图，不生成标签文字"
+      },
+      "motion_timeline": [
+        {
+          "t_range": "0.0s-1.5s",
+          "phase": "起手",
+          "physical_action": "杯中小人皱眉咬牙，双拳在身体两侧握紧",
+          "micro_expression": "怒目圆睁",
+          "hair_or_liquid_physics": "凝胶身体在水中轻微上浮"
+        },
+        {
+          "t_range": "1.5s-3.0s",
+          "phase": "峰值",
+          "physical_action": "小人张嘴叫嚷、双臂张开；外星人举瓶倾向杯口",
+          "micro_expression": "小人愤怒叫嚷状",
+          "hair_or_liquid_physics": "水波随动作轻晃，瓶身姿态稳定不变形"
+        },
+        {
+          "t_range": "3.0s-4.0s",
+          "phase": "定格",
+          "physical_action": "小人怒视镜头方向，画面留出切镜余量",
+          "micro_expression": "愤怒表情定格",
+          "hair_or_liquid_physics": "水面恢复平静"
+        }
+      ],
+      "in_scene_text": null,
+      "audio_and_dialogue": {
+        "audio_mode": "静音纯画面+后期配音",
+        "speaker_id": "画外音_拟人反派",
+        "dialogue_text": "别以为用开水就能让我消失。",
+        "char_count": 12,
+        "max_safe_chars_at_5cps": 9,
+        "voice_style": "反派拟人喊话语气，后期配音；AI 画面仅做张嘴动作参考，不硬念长词"
+      },
+      "negative_constraints": [
+        "屏幕叠加字幕",
+        "底部广告条",
+        "顶部免责文字",
+        "瓶身文字乱码",
+        "小人肢体畸形",
+        "塑料磨皮假脸",
+        "恐怖虫螨形象",
+        "张嘴说话口型、嘴唇开合念词"
+      ],
+      "handoff_frame_status": "pending",
+      "state_transitions": "杯中橙红小人握拳怒立；手持小瓶倾向杯口（道具形态待确认）"
+    }
+  ],
+  "editor_handoff": {
+    "hook_to_body_splice_rule": "第14.5秒 S05 末镜硬切正文段3（00:15-00:20「这是二硫化硒，这玩意也只能短暂遮盖」）；建议声音先行 J-cut，提前0.3秒进痛点口播，中间不留停顿气口。",
+    "subtitle_and_overlay_plan": [
+      {
+        "t_range": "00:00.0-00:02.4",
+        "subtitle_text": "你帮我找个头痒爱抠头屑的人来",
+        "highlight_words": [
+          "头痒",
+          "抠头屑"
+        ],
+        "合规花字替换": "无（症状口语，合规保留）",
+        "overlay_assets": "顶部免责小字条 + 左右竖排非医疗提示 + 底部「使用效果因人而异」条 + 左下角编号二维码块"
+      },
+      {
+        "t_range": "00:02.4-00:04.2",
+        "subtitle_text": "痒到要把头都抠破的那种",
+        "highlight_words": [
+          "抠破"
+        ],
+        "合规花字替换": "无",
+        "overlay_assets": "同上"
+      },
+      {
+        "t_range": "00:04.2-00:07.2",
+        "subtitle_text": "这其实是头皮上长……来看",
+        "highlight_words": [
+          "头皮"
+        ],
+        "合规花字替换": "原片恶魔emoji花字不沿用，剪辑按本品口径替换为普通情绪花字",
+        "overlay_assets": "同上"
+      },
+      {
+        "t_range": "00:10.9-00:12.3",
+        "subtitle_text": "这是滚烫的热水",
+        "highlight_words": [
+          "滚烫热水"
+        ],
+        "合规花字替换": "红色花字「*热水」由后期叠加",
+        "overlay_assets": "底部小字条 + 左右竖排提示"
+      },
+      {
+        "t_range": "00:12.4-00:14.5",
+        "subtitle_text": "别以为用开水就能让我消失",
+        "highlight_words": [
+          "开水",
+          "消失"
+        ],
+        "合规花字替换": "无",
+        "overlay_assets": "同上"
+      }
+    ],
+    "voiceover_summary": "外星人/拟人角色画外音口播，Mode A：AI 画面静音，后期按交付单配音。台词依次为：「你帮我找个头痒爱抠头屑的人来，痒到要把头都抠破的那种。」「这其实是头皮上长……来看。」「这是滚烫的热水。」「别以为用开水就能让我消失。」不提供 BGM 与音效。"
+  }
+}

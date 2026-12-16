@@ -1,0 +1,76 @@
+{
+  "project_id": "V008",
+  "date": "2026-12-17",
+  "chain": "直播",
+  "rank": "7",
+  "score": "86.5",
+  "account": "科芮实验室专注去屑",
+  "product": "【科学院博士】科芮实验室二硫化硒去屑止痒控油洗发水",
+  "url": "http://adsmind.gdtimg.com/ads_svp_video__0b53nyaayaaaeiafh7qjx5vrw3qebrxaadca.f0.mp4?dis_k=be0fed47d6dcfe4085b7f3d10a553fd6&dis_t=1795776344&m=e671a4bb1a221a809b7a64933c4e1ab9",
+  "url_clean": "http://adsmind.gdtimg.com/ads_svp_video__0b53nyaayaaaeiafh7qjx5vrw3qebrxaadca.f0.mp4",
+  "url_hash": "ac3d3745",
+  "content_hash": "e671a4bb1a221a809b7a64933c4e1ab9",
+  "video": "10_原片/video.mp4",
+  "frames": [
+    "sheet_0.png",
+    "sheet_30.png",
+    "sheet_60.png"
+  ],
+  "stage": {
+    "原片": true,
+    "画面帧": true,
+    "拆解脚本": true,
+    "提示词": true,
+    "生成视频": true
+  },
+  "registered_at": "2026-12-17 01:34:11",
+  "week": "20261214",
+  "source_sop": "SOP1_大盘选品",
+  "source_board": "20_榜单/20261215/洗发水类目视频排行榜_20261215.xlsx",
+  "label": "科芮实验室专注去屑·【科学院博士】科芮实验室二硫化硒去屑止痒控油洗发水（直播榜/第7名/综合分86.5）",
+  "category_tags": [
+    "hair_dandruff",
+    "hair_oil_control"
+  ],
+  "channel_key": "live",
+  "open_tasks": [
+    {
+      "task": "正文 12 段口播仍是竞品原话（科芮实验室/二硫化硒/浓度/陈蕴/郑晓宁/拍二发六），复刻正文前须按本品口径改写并做合规复核",
+      "blocking": true,
+      "owner": "编导 + AI",
+      "note": "钩子段已去品牌；正文未动"
+    },
+    {
+      "task": "手持道具瓶形态待确认：泵头瓶缩小版还是独立小试剂瓶道具；当前 S05 模型自补琥珀小瓶",
+      "blocking": true,
+      "owner": "编导确认",
+      "note": "仅重做 S05 时阻断"
+    },
+    {
+      "task": "正文段明星/专家肖像（郑晓宁、陈蕴）复刻方案：素人平替 / 实拍切片 / 贴片，未授权不沿用原脸",
+      "blocking": true,
+      "owner": "编导确认",
+      "note": "正文复刻前必须定方案"
+    },
+    {
+      "task": "后期配音人选/音色/语速对齐；四段口播只进了衔接单，音频未落地",
+      "blocking": false,
+      "owner": "剪辑/后期"
+    },
+    {
+      "task": "五段成片带模型生成的环境底噪（-22.1~-38.3dB），配音前先静音/换底",
+      "blocking": false,
+      "owner": "剪辑/后期"
+    },
+    {
+      "task": "补本品金黄精华流动性、绵密泡沫实拍素材入库，供 S02 凝胶/泡沫镜头锚定",
+      "blocking": false,
+      "owner": "编导补素材"
+    },
+    {
+      "task": "浓度、功效、背书姓名、工厂直发/拍一发六等话术过一遍视频号广告规范",
+      "blocking": true,
+      "owner": "编导/合规"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# 视频脚本拆解 · 9 步详细 SOP
+# 视频脚本拆解 · 10 步详细 SOP
 
 ## 步骤 1 · 选品定位
 
@@ -36,8 +36,8 @@ python <skill目录>/scripts/extract_frames.py <视频路径> <输出目录>
 
 - 脚本自动定位 ffmpeg：环境变量 `FFMPEG_PATH` → PATH 中的 ffmpeg → `imageio-ffmpeg` 自带二进制。
 - 系统无 ffmpeg 时：`pip install imageio-ffmpeg`（Win/Mac/Linux 通用，比 brew 快）。
-- 每 2 秒抽 1 帧，按 5×3 拼成联系表，分 0/30/60s 三段输出 `sheet_0.png` 等。竖版 1080×1920 素材缩放到 216×384。
-- **若需复刻钩子生成 AI 视频提示词**：加 `--hook <秒数>`（默认 `fps=4`）额外导出 `hook_firstframe.png`、`hook_grid.png` 与 `hook_frames/h_*.png`，并直接按 `references/ai_video_prompt.md` 与 `assets/HOOK_SPEC_FORMAT.md` 执行（不适用表格推断画面）。
+- 每 2 秒抽 1 帧，每 30 秒按 5×3 拼成一张联系表，覆盖到原片片尾。文件按起始秒数命名，如 `sheet_0.png`、`sheet_30.png`、`sheet_60.png`。竖版 1080×1920 素材缩放到 216×384。
+- **若需复刻钩子生成 AI 视频提示词**：加 `--hook <秒数>`（默认 `fps=2`，复杂动作可 `--fps 4`）额外导出 `hook_firstframe.png`、分页 `hook_grid.png` 与 `hook_frames/h_*.png`，并直接按 `references/ai_video_prompt.md` 主干 + `references/category/`、`references/channel/` 对应 overlay 与 `assets/HOOK_SPEC_FORMAT.md` 执行（不适用表格推断画面）。
 - 用多模态读图能力逐张看联系表，把真实画面内容与口播时间点对齐。
 
 ## 步骤 5 · 时间轴分段
@@ -86,6 +86,15 @@ node "<buildxlsx.mjs 绝对路径>" "<spec.mjs 绝对路径>" "<输出.xlsx 绝�
 - spec 留在 `.work/<表名>/`（临时产物目录，可随时清空；需要改表时从 xlsx 反推或从 JSON 重建）。
 - 把本次结论追加到 `.workbuddy/memory/YYYY-MM-DD.md`（append-only）；稳定流程写入 `MEMORY.md`。
 - 下次同格式拆解：只改 spec 的 `videoUrl`/`objectLabel`/`segs` 重建，不必重复拉片（除非换视频）。
+
+## 步骤 10 · 收尾复盘与自优化
+
+交付校验通过后强制收尾，规则与模板见 `references/retrospective.md`：
+
+- 产出两个 `.work/<pid>/` 文件：`retrospective.md`（步骤全记录 / 卡点 / 人工介入点 / 猜测越界 / 抽帧合理性 / 流程不顺点 / 遗留问题）与 `generation_log.json`（模型档位、调用次数、产物规格、重试失败、人工补全点）。
+- **复盘不进业务目录**：项目文件夹只放交付物与事实源；`.work/` 保留到用户看完再清。
+- 复盘结论按分级映射回写：项目遗留进项目卡/meta；通用坑进主干铁律；品类写法进 `category/`；链路口径进 `channel/`；默认参数进脚本/sop；品牌口径进品牌卡与 memory。
+- 门禁：单次偶发标「待验证」，同类复现 ≥2 条再固化；主干铁律与默认参数变更先经用户过目；字典外新类目先补 overlay 骨架。
 
 ---
 

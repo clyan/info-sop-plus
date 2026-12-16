@@ -21,5 +21,9 @@
     "提示词": false,
     "生成视频": false
   },
-  "registered_at": "2026-12-16 22:10:43"
+  "registered_at": "2026-12-16 22:10:43",
+  "category_tags": [
+    "hair_dye"
+  ],
+  "channel_key": "shop"
 }
