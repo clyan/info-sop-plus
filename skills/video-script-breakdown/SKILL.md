@@ -1,0 +1,106 @@
+---
+name: video-script-breakdown
+description: 把视频号/广告带货视频拉片拆解成可直接交给剪辑的 9 列脚本 Excel（视频链接/脚本拆解/序号/时间区间/时长/脚本功能/口播字幕/画面剪辑/运镜节奏）。当用户要求"拆解视频输出脚本""按截图格式输出脚本excel""拉片""拆解排行榜视频""把视频拆成分镜脚本"等，或需要复现洗发水/个护类目视频的脚本拆解工作流时使用。适用于已有视频链接或视频文件、需要产出文字脚本交付给剪辑的场景。
+agent_created: true
+---
+
+# Video Script Breakdown · 视频脚本拆解
+
+## Overview
+
+把一条视频（本地 mp4 或广告 CDN 链接）拆成按时间轴排列的脚本表，产出可直接交给剪辑的 Excel。这是信息流编导的核心交付物：不是分析结论，是能照着剪的脚本。
+
+本 skill 固化了 9 步 SOP、9 列输出格式规范，以及一个经过验证的 spec 模板。适用于任何"看视频 → 拆脚本 → 出 Excel"的任务。
+
+## When to Use
+
+- 用户给出视频链接/视频文件，要求"拆解脚本/拉片/拆成分镜/按截图格式出脚本 excel"
+- 用户要求拆解排行榜/榜单里的某条视频
+- 需要把视频口播转成带时间戳的文字，再按时间段拆功能标签
+- 产出物是 Excel 脚本表，不是剪辑成片
+
+不适用： merely 转写音频为纯文字（用 AudioTranscribe 即可）、分析视频数据指标、剪辑视频本身。
+
+## Workflow（9 步）
+
+按顺序执行，每一步的细节与踩坑见 `references/sop.md`。
+
+1. **选品定位** — 若来自榜单，用 sheet-agent 读榜取目标视频；默认取直播榜第 1，用户指定则按指定链路。拿到视频链接、视频号、商品名、综合分。
+2. **拉片下载 + 登记** — 下载 CDN mp4，随后用 `scripts/register_media.py` 归档为可读目录 `media/<日期>_<链路>_<视频号>/` 并写 `meta.json`（详见下方「素材管理」）。签名链接有时效，立即下载。
+3. **口播转写** — AudioTranscribe 直接传 mp4，得到带 `[起止时间]` 的逐句文本，作为分段时间轴基准。**不要信榜单的时长字段**（那是播放时长口径，非全长）。
+4. **画面抽帧** — 用 skill 目录下 `scripts/extract_frames.py`（跨平台，不在项目根）每 2 秒抽帧拼 3 张联系表（0-30/30-60/60-90s），看画面与口播对齐。
+5. **时间轴分段** — 按口播语义转折 + 画面切换拆段，单段 5–12 秒，定功能标签（钩子/痛点/信任/要点/口碑/CTA）。
+6. **填写脚本三要素** — 逐段写口播原文、画面与剪辑、运镜/节奏。修 ASR 错字但保留原话风格，合规话术原样保留。
+7. **建表输出** — 复制 skill 目录下 `assets/spec_template.mjs` 到项目的 `.work/<表名>/spec.mjs`，填入分段数据，用 `workbuddy-sheet-generation` 的 `buildxlsx.mjs` 生成 xlsx。
+8. **回读校验** — sheet-agent 只读核对表头、合并、序号、时长合计、抽样段落。**引擎构建成功 ≠ 内容正确**。
+9. **归档复用** — 把脚本路径回填到 `meta.json` 的 `script` 字段并刷新 `media/INDEX.md`；同步工作日志与长期记忆。
+
+## Output Format（9 列）
+
+严格按截图版式。列定义、样式、标签体系见 `references/output_format.md`。
+
+| 列 | 字段 | 说明 |
+|---|---|---|
+| A | 视频链接 | 纵向合并跨全部数据行 |
+| B | 脚本拆解 | 对象标识（视频号·商品·排名），纵向合并 |
+| C | 序号 | 1..N 连续 |
+| D | 时间区间 | `00:00-00:06` 格式，连续不重叠 |
+| E | 时长(秒) | 整数，合计 = 视频全长 |
+| F | 脚本功能 | 钩子/痛点/信任/要点/口碑/CTA 等 |
+| G | 口播/字幕 | 逐段口播原文（修错字） |
+| H | 画面与剪辑 | 画面内容 + 剪辑提示 |
+| I | 运镜/节奏/节奏 | 运镜与节奏说明（表头照抄截图，含重复"节奏"） |
+
+## Iron Rules（血泪经验，务必遵守）
+
+1. **榜单时长 ≠ 视频全长** —— 以 AudioTranscribe 的时间戳为准，用实际时长安排分段。
+2. **CDN 链接立即下载** —— 带 `dis_k`/`dis_t`/`sha256` 签名会过期。
+3. **系统常无 ffmpeg** —— 用 `pip install imageio-ffmpeg` 拿二进制（Win/Mac/Linux 通用），不要 brew 装。抽帧脚本支持 `FFMPEG_PATH` 环境变量指定。
+4. **spec 用 node 引擎构建** —— 不要手写 openpyxl；buildxlsx 自动带公式门禁与 AIGC 合规标识。
+5. **构建后必须回读** —— 用 sheet-agent 只读校验结构，别只看 exit=0。
+6. **引擎不覆盖已有文件** —— 同名要归档旧文件或换新名。
+7. **spec 里避免中文文本嵌套英文双引号** —— 用「」代替，否则 JS 语法错误。
+
+## 素材管理（避免"不知道哪个是哪个"+ 膨胀）
+
+`media/` 不是简单堆视频，而是**自带索引的素材库**：
+
+```
+media/
+├── INDEX.md                          # 总索引：日期/链路/视频号/商品/排名/综合分/原片体积/抽帧/脚本/目录
+└── 2026-12-15_直播_科芮实验室专注去屑/   # 目录名自带身份，一眼知道是哪个视频
+    ├── meta.json                     # 完整元数据 + 关联脚本路径
+    ├── video.mp4                     # 原片（可按需清理）
+    ├── sheet_0.png / sheet_30.png / sheet_60.png   # 抽帧联系表（小，永久保留）
+```
+
+**登记**（下载后立刻做，别等拆完）：
+```bash
+python <skill目录>/scripts/register_media.py <视频路径> \
+  --account "<视频号>" --product "<商品名>" --chain 直播 \
+  --rank 1 --score 94.1 --url "<视频链接>" --script "产出/<脚本>.xlsx"
+# 加 --move 可移动而非复制；拆完脚本后回填 --script 再跑一次，或手改 meta.json 后 --rebuild-index
+```
+
+**查素材**：直接看 `media/INDEX.md`，一行一个视频，按日期倒序。
+
+**膨胀治理**：原片（约 110MB/条）是主要占用，抽帧表约 5MB。脚本交付后原片可删，靠 INDEX 里的视频链接 + 抽帧表 + 脚本即可追溯；需要重看时从榜单重新拉片。清理用 `prune_media.py`（默认 dry-run 只报告不删）——见 `references/sop.md` 步骤 9。
+
+## Resources
+
+- `references/sop.md` — 9 步详细 SOP、命令、踩坑与判断口径
+- `references/output_format.md` — 9 列格式规范、脚本功能标签体系、样式参数
+- `assets/spec_template.mjs` — 经过验证的建表 spec 模板，复制后填分段数据即可
+- `scripts/extract_frames.py` — 关键帧联系表抽取脚本（跨平台，自动定位 ffmpeg）
+- `scripts/register_media.py` — 素材登记脚本：规范目录名 + meta.json + 自动维护 INDEX.md
+- `scripts/prune_media.py` — 原片清理脚本（默认 dry-run，保留 meta/抽帧表/脚本）
+
+## 跨平台约定（Windows / macOS / Linux）
+
+skill 可在三种系统直接执行，路径相关一律遵守：
+
+- **脚本入口全部是 Python**（`.py`），无 `.sh` 依赖；用 `python <skill目录>/scripts/<脚本>.py` 调用。
+- **路径用 `pathlib` 拼接**，不要硬编码 `/` 或 `\`、`~`、`/Users/`、`C:\`；文档里的 `<skill目录>`、`<项目根>` 是占位符，按实际替换。
+- **ffmpeg / 建表引擎**可用环境变量覆盖：`FFMPEG_PATH`、`BUILDXLSX_ENGINE`；否则自动在 PATH 与 `Path.home()/.workbuddy/` 下查找。
+- **中文路径**已处理：Python 侧用 pathlib，JS spec 用 `fileURLToPath(new URL('.', import.meta.url))`，不要用 `.pathname`。
+- Windows 上若 `python` 命令不可用，用 `py -3`；node 需已加入 PATH。

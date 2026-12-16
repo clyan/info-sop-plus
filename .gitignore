@@ -1,0 +1,4 @@
+media/**/*.mp4
+.work/
+*.ref/
+__pycache__/

@@ -1,0 +1,111 @@
+# 视频脚本拆解 · 9 步详细 SOP
+
+## 步骤 1 · 选品定位
+
+- 若视频来自榜单，用 `workbuddy-sheetagent` 的 sheet-agent 读榜（禁止主代理预读源表）。
+- 榜单结构：第 1 行标题、第 2 行口径说明、第 3 行表头、第 4 行起数据；字段为 排名/综合分/源表行号/视频号/商品名称/CTR/CVR/快滑率/完播率/时长(s)/视频链接。
+- 默认取直播榜第 1（`sheet 000001` 第 4 行）；小店榜、CID榜各有自己的第 1，用户未指定时取直播榜并说明。
+- 综合分口径：直播/小店榜 = 完播率 35% + CVR 35% + 快滑率反向 20% + 播放时长 10%；CID 榜剔除 CVR = 完播 54% + 快滑反向 31% + 时长 15%。CTR 不进评分。
+- 记录：视频链接（K 列超链接 URL）、视频号、商品名、综合分。
+
+## 步骤 2 · 拉片下载 + 登记
+
+先临时下载，再用 `register_media.py` 归档成可读目录 `media/<日期>_<链路>_<视频号>/`：
+
+```python
+from pathlib import Path
+from datetime import datetime
+from urllib.request import urlretrieve
+
+tmp = Path.cwd() / "media" / "_incoming"
+tmp.mkdir(parents=True, exist_ok=True)
+video = tmp / "video.mp4"
+urlretrieve("<视频URL>", video)   # 或用 curl -L -o "<路径>" "<URL>"
+print(video, video.stat().st_size)
+```
+
+```bash
+python <skill目录>/scripts/register_media.py "<临时视频路径>" \
+  --account "<视频号>" --product "<商品名>" --chain <链路> \
+  --rank <排名> --score <综合分> --url "<视频链接>" --move
+```
+
+- 登记脚本会建规范目录、写 `meta.json`、重建 `media/INDEX.md`。**必须传 `--account`**，它是目录名的身份来源。
+- CDN 链接带 `dis_k`/`dis_t`/`sha256` 签名，**拿到立即下载**，过期返回 403 或空文件。
+- 不要硬编码 `~`、`/Users/`、`C:\` 或盘符——`Path.cwd()` / pathlib 自动适配当前系统。
+- 步骤 4 抽帧后，抽帧表要放进同一个规范目录（把输出目录指到该目录即可）。
+- 下载过渡文件（如 `_incoming/`）属于临时产物，用完即删；其他中间文件（素材 JSON、spec 骨架等）一律放 `.work/<任务名>/`，不要散落在 `media/` 或 `产出/` 旁边。
+
+## 步骤 3 · 口播转写
+
+- 用 AudioTranscribe 工具，`filePath` 直接传 mp4 绝对路径。支持 mp4/m3u8 等，最长 5 小时/1GB。
+- 返回逐句文本，格式 `[0:0.000,0:2.600,0] 文本` —— 第一段是起始秒，第二段是结束秒，第三段是说话人编号。
+- **关键**：这些时间戳是分段唯一可靠基准。榜单的 `时长(s)` 是播放时长口径（用户平均看多久），远小于视频全长，绝不能用来排时间轴。本次案例榜单 28.46s、实际 91.74s。
+
+## 步骤 4 · 画面抽帧
+
+用 skill 自带的抽帧脚本（跨平台，路径从 skill 根目录算，不在项目根目录）：
+
+```bash
+python <skill目录>/scripts/extract_frames.py <视频路径> <输出目录>
+# Windows 若 python 不可用，用 py -3
+```
+
+- 脚本自动定位 ffmpeg：环境变量 `FFMPEG_PATH` → PATH 中的 ffmpeg → `imageio-ffmpeg` 自带二进制。
+- 系统无 ffmpeg 时：`pip install imageio-ffmpeg`（Win/Mac/Linux 通用，比 brew 快）。
+- 每 2 秒抽 1 帧，按 5×3 拼成联系表，分 0/30/60s 三段输出 `sheet_0.png` 等。竖版 1080×1920 素材缩放到 216×384。
+- 用 ViewImage 逐张看，把画面内容与口播时间点对齐。
+
+## 步骤 5 · 时间轴分段
+
+- 依据：口播语义转折（钩子结束、进入痛点、出方案、讲成分、背书、口碑、CTA）+ 画面切换。
+- 单段 5–12 秒；太短信息碎，太长剪辑不好用。
+- 时间区间连续不重叠：`00:00-00:06` → `00:06-00:14` → …
+- 每段时长之和 ≈ 视频全长；最后一段收尾到结束时间。
+- 功能标签沿用截图体系：钩子 / 痛点 / 痛点放大 / 解决方案 / 信任·合规 / 信任·承诺 / 要点·成分 / 要点·复配 / 信任·背书 / 口碑·证言 / CTA / CTA·促单。允许组合（如"痛点/信任"）。
+
+## 步骤 6 · 填写脚本三要素
+
+- **口播/字幕**：用转写原文，修正明显 ASR 错字（如"马拉"→"马拉色菌"、"击打"→"击中打击"按实际听感），但保留口语风格，不要写成书面语。
+- **画面与剪辑**：写清该段画面内容（特写/动画/中景/街采/证书等）与剪辑提示（字卡/花字/画中画对比/打勾等）。
+- **运镜/节奏/节奏**：写运镜方式 + 节奏（开场冲击/恐惧递进/慢镜转折/理性递进/定格重锤等）。
+- 合规话术原样保留：广告编号、违禁词规避说法、"免费试用""不满意都能退""运费险"等，**不要自行改写或删掉**——这是素材的合规设计。
+
+## 步骤 7 · 建表输出
+
+1. 复制 skill 目录下 `assets/spec_template.mjs` 到项目的 `.work/<表名>/spec.mjs`（临时产物目录，不进 git）。
+2. 填 `videoUrl`、`objectLabel` 和各段 `segs` 数组（t 时间区间、d 时长、fn 功能、say 口播、pic 画面、cam 运镜）。
+3. 用 workbuddy-sheet-generation 的引擎构建：
+
+```bash
+node "<buildxlsx.mjs 绝对路径>" "<spec.mjs 绝对路径>" "<输出.xlsx 绝对路径>"
+```
+
+- 引擎在 `Path.home()/.workbuddy/plugins/cache/workbuddy-builtin/workbuddy-sheetagent/` 下（Win/Mac/Linux 同构），可用环境变量 `BUILDXLSX_ENGINE` 覆盖；node 需已加入 PATH。
+- 引擎自动做公式门禁、写 AIGC 合规标识、保存文件。
+- **同名文件已存在时引擎拒绝覆盖** —— 先归档旧文件或换新文件名（加时间戳）。
+- `spec.mjs` 中中文文本里若需引号，用「」；英文双引号嵌套会破坏 JS 语法。
+
+## 步骤 8 · 回读校验
+
+- 委派 sheet-agent 只读回查：sheet 名、9 列表头、数据行数、A/B 列合并范围、C 列序号连续、E 列时长合计 = 视频全长、抽样行 G/H/I 完整、无乱码错位空行。
+- 引擎 exit=0 只证明公式与格式 OK，**内容对错必须回读**。
+- 校验不通过则定向修 spec 重建；不要交付未通过校验的文件。
+
+## 步骤 9 · 归档复用与素材治理
+
+- 脚本交付后，把脚本相对路径回填到该视频目录的 `meta.json` 的 `script` 字段，再跑一次 `python <skill目录>/scripts/register_media.py --rebuild-index` 刷新 `media/INDEX.md`。
+- 素材追溯靠三样：`INDEX.md`（全局一览）、`meta.json`（单条全字段+链接）、抽帧联系表（画面证据）。**原片可删**——需要重看时凭 meta 里的视频链接从榜单重新拉片。
+- 原片膨胀治理（默认 dry-run，只报告不删）：
+
+```bash
+python <skill目录>/scripts/prune_media.py              # 看哪些能清（≥7天）
+python <skill目录>/scripts/prune_media.py --days 3     # 改阈值
+python <skill目录>/scripts/prune_media.py --all --apply # 确认后真删全部原片
+python <skill目录>/scripts/register_media.py --rebuild-index  # 删后刷新索引体积
+```
+
+- 清理脚本只删含 meta.json 规范目录下的 `video.mp4`，保留 meta/抽帧表/脚本路径；**绝不擅自执行 `--apply`**，须经用户确认。
+- spec 留在 `.work/<表名>/`（临时产物目录，可随时清空；需要改表时从 xlsx 反推或从 JSON 重建）。
+- 把本次结论追加到 `.workbuddy/memory/YYYY-MM-DD.md`（append-only）；稳定流程写入 `MEMORY.md`。
+- 下次同格式拆解：只改 spec 的 `videoUrl`/`objectLabel`/`segs` 重建，不必重复拉片（除非换视频）。
