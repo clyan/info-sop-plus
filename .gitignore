@@ -4,7 +4,6 @@ media/**/*.mp4
 *.ref/
 __pycache__/
 *.mp4
-!**/50_生成视频/**/*.mp4
 models/
 
 *.miora
